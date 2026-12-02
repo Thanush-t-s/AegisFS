@@ -1,0 +1,25 @@
+# Development plan
+
+Every gate requires documented design, automated tests appropriate to the phase, independent review where supported, verified fixes, regression tests, documentation and an evidence-based report. Tests below are future acceptance requirements, not results. Each phase depends on all listed predecessors passing its gate; incomplete prerequisites block dependent completion.
+
+| Phase | Dependencies | Deliverables | Tests and completion gate |
+|---|---|---|---|
+| 0 | Brief | contracts, threat model, skills, plans | validate documents/skills, review architecture and security, report gaps |
+| 1A | 0 | versioned models, SQLite migrations, entropy/signature analyzers | schema round trips and invalid data, migration rollback/restart, bounded reads, empty/inaccessible/changing files; independent review |
+| 1B | 1A | monitor, normalization, queue, canary and backup foundation | benign operations in disposable roots, duplicate/overflow/degraded cases, restart, path and reparse escapes, interrupted writes; demonstrate best-effort coverage |
+| 2A | 1B | windows, explainable multi-signal rules and incidents | labelled benign and synthetic traces, window boundaries, duplicates, missing features, evidence and false alerts; no accuracy claims beyond data |
+| 2B | 2A | reproducible Isolation Forest training/inference and evaluation | session split/leakage checks, seeded reruns, artifact compatibility, fallback, independent held-out comparisons and limitations |
+| 3A | 1B, 2A | process investigation, versioned verified recovery | PID reuse/unknown attribution, safe destinations, corrupt blobs, mismatch, interruption, no overwrite without consent; disposable fixtures only |
+| 3B | 2A, 3A | authenticated API, WebSocket, audit | authentication, origin/host, unauthorized handshake, invalid inputs, sequence gaps, slow clients, integration and shutdown |
+| 4A | 0 | Operate mode design system and accessible frontend | visual review, keyboard, contrast, states, responsive desktop and offline assets; no fake production data |
+| 4B | 3B, 4A | live dashboard and investigation/recovery flow | Playwright integration, disconnected/stale/reconnect, telemetry truth, failures and verified recovery in fixtures |
+| 5 | 2B, 3A, 4B | benchmark harness, raw results and report | reproducibility, equal datasets, timing/coverage denominators, integrity checks, resource measurement, no superiority claims |
+| 6 | 4B | Electron supervisor, packaged backend and installer pipeline | sandbox/IPC/auth security, offline start/stop, tray, upgrade/uninstall and clean Windows VM testing |
+| 7 | 5, 6 | independent security and UX audit | scoped independent review, exploit/negative tests, triaged findings and fixes; rerun affected checks |
+| 8 | 7 | final regression, AegisFS.exe and Windows installer | full automated and clean-machine smoke tests, artifact integrity, documented known limitations and evidence |
+
+Final artifacts are objectives, not present. No phase may claim complete based on a proposed test alone. Maintain a reproducible environment and record any blocker or justified stack change.
+
+## Phase 1A-R scope revision and Phase 1B gate
+
+Original Phase 1A required safe creation and inspection of disposable canaries. Restricted acceptance defers creation and supports observation only for explicitly controlled pre-existing fixtures; it does not imply the original requirement was met. The reason is an independently identified path-replacement race and the absence of a verified handle-relative Windows boundary. Phase 1B may implement observational monitoring only after reviewers accept the restricted foundation; event paths must not cause reads or mutations in uncontrolled trees. Any backup, restore or expanded directory support requires a separate design and tests for platform containment, races and failures before implementation.

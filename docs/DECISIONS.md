@@ -1,0 +1,16 @@
+# Decision record
+
+- **D01 â€” Phase scope:** Phase 0 is documentation and skills only; no code, model, executable or installer. Rationale: explicit brief.
+- **D02 â€” Local architecture:** Python services plus a Next.js UI in Electron, isolated modules, SQLite and bounded queues. Rationale: requested stack and offline operation; exact package versions deferred until compatibility testing.
+- **D03 â€” Observation:** Watchdog observes rather than intercepts; no guaranteed complete event stream or pre-change snapshot. Surface loss, staleness and recovery gaps.
+- **D04 â€” Security:** authenticated per-launch local capability, origin/host checks, renderer isolation, explicit recovery and containment approval, least privilege. Same-user compromise is outside claimed protection.
+- **D05 â€” Backup:** immutable version records, best-effort baseline/capture, atomic publication and SHA-256 checks; local hashes are integrity checks, not authenticity guarantees. Retention design remains open.
+- **D06 â€” ML:** Isolation Forest only when trusted trained model exists; rule-only fallback with unavailable state. Supervised classification deferred pending representative data.
+- **D07 â€” Design:** warm, restrained light Operate direction, brief-derived, with Impeccable as primary design authority; no frontend implementation or visual validation in Phase 0.
+- **D08 â€” Skill placement:** `.agents/skills/<name>/SKILL.md` is the repository-local convention; session discovery may require reload. Validate files independently and never install unreviewed third-party skills.
+
+- **D09 â€” Phase 1A environment:** use a per-user virtual environment and OS temporary roots outside OneDrive; SQLite and runtime data should also be outside sync. Pin runtime and development transitive dependencies separately; package hashes and vulnerability audit remain outstanding.
+- **D10 â€” Persistence:** schema version 1, explicit connection-per-unit-of-work transactions and per-connection foreign keys. Defer WAL and a dedicated single writer until integration and interruption tests. Identical event replays are idempotent; conflicting payloads with the same ID are rejected.
+- **D11 â€” Canaries and sampling:** Canary file operations are deferred following a path-race review; only metadata registration and comparison are implemented. File samples are bounded but require caller-controlled stable paths; unavailable and changed observations are not interpreted as malware.
+
+- **D12 — Restricted fixture boundary:** Phase 1A-R uses an explicit read-only boundary for pre-existing controlled disposable fixtures. Registration is metadata-only; creation is unsupported. The original automatic-creation requirement is deferred because path checks cannot eliminate replacement races. Uncontrolled directories, adversarial access and active operations require a separately verified platform mechanism.

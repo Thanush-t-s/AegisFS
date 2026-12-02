@@ -1,0 +1,25 @@
+# AegisFS
+
+AegisFS is a planned offline-first Windows desktop demonstration of observable file activity, explainable risk assessment and independently verifiable recovery. It is not an antivirus replacement or production security product. Phase 1A provides shared contracts, SQLite persistence and bounded file analyzers; no monitoring service, model, benchmark, executable or installer exists.
+
+Start with [PROJECT_SPEC.md](PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [build plan](docs/BUILD_PLAN.md), [security policy](docs/SECURITY_POLICY.md), and [progress](docs/PROGRESS.md). Future development should use Python 3.11+, Node.js and Windows, with pinned dependencies and a disposable test workspace. Build and installation commands will be documented only once implemented and verified. No remote service or credentials are required by the planned product.
+
+## Phase 1A development setup (Windows PowerShell)
+
+Python 3.12.10 was tested. Keep the virtual environment and test fixtures outside OneDrive to reduce sync interference. The following commands use the official PyPI index and an isolated per-user environment; downloads require network access. Runtime operation of these modules does not require a network connection.
+
+```powershell
+python -m venv "$env:LOCALAPPDATA\AegisFS\phase1a-venv"
+$python = "$env:LOCALAPPDATA\AegisFS\phase1a-venv\Scripts\python.exe"
+& $python -m pip install --index-url https://pypi.org/simple -r requirements-dev.txt
+& $python -m pip check
+$env:COVERAGE_FILE = "$env:LOCALAPPDATA\AegisFS\phase1a.coverage"
+& $python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing
+```
+
+Dependencies and transitives are version-pinned, but packages are not hash-locked; review source and security advisories before distribution. SQLite files and temporary fixtures should also remain outside synced folders. The database API requires an existing parent directory; creating it is the caller's explicit responsibility. No filesystem work occurs on import. The canary registry stores metadata. Read-only observation of pre-existing fixtures is supported only through an explicitly authorized, caller-controlled disposable root. Automatic creation is unsupported. This prototype boundary is not safe against adversarial path replacement and must not be used for uncontrolled event paths. These components are experimental and provide no prevention or guaranteed recovery.
+
+
+## Restricted filesystem prototype
+
+An explicit `TrustedFixtureRoot` is required for filesystem analyzer calls and canary observation; pure byte analyzers do not access disk. The caller must control the disposable root and its entire path, including ancestors and leaves, throughout each operation. The boundary validates paths and detects some identity changes; these checks cannot prove containment against races or prevent a blocking open. Monitoring, arbitrary user-selected roots, automatic canary creation, backup, and restore are not implemented. See [architecture](docs/ARCHITECTURE.md) and [security policy](docs/SECURITY_POLICY.md) for prerequisites.

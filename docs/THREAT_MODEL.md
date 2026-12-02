@@ -1,0 +1,19 @@
+# Threat model (proposed)
+
+Assets: user files, backup versions and hashes, incident evidence, local capability secret, model artifacts and application integrity. Actors include an accidental operator, untrusted web origin, unrelated local process, malicious file names or filesystem content, and same-user malware. The design offers no reliable protection from an administrator or same-user malware that can modify the app, data or process memory.
+
+| Threat | Mitigation to implement and verify | Residual risk |
+|---|---|---|
+| Browser or local process calls backend | per-launch capability, protected channel, Host/Origin checks, loopback and authenticated WebSockets | secret theft or same-user compromise |
+| Path traversal, junction or race | root-bound handle-based validation, no-follow and recheck, deny ambiguity | OS race and platform support limitations |
+| Bad backup or interrupted write | temp write, hash, atomic publish, immutable metadata and recovery verification | both blob and manifest can be altered; unavailable earlier version |
+| Missed or duplicated events | bounded queue, loss counters, health and reconciliation, idempotence | events may be lost before observation; history cannot be reconstructed |
+| Wrong process association | confidence, PID plus creation time and no automatic termination | attribution remains probabilistic |
+| Poisoned model/dependency | trusted provenance, pinned artifacts and offline dependency review | compromised trusted source or host |
+| Sensitive telemetry disclosure | minimization, ACLs, retention limits, no secrets in logs | authorized local users may access data |
+
+Verify each mitigation in the relevant phase; none has been implemented or tested. Treat detection as observation, not prevention.
+
+## Restricted prototype boundary
+
+Trusted disposable roots are explicitly caller-controlled, including their parent path and leaves; this assumption is not verified by string normalization. User-selected directories and paths that another actor can replace are outside the supported read-only fixture threat model. Symlink, junction and reparse checks catch observed cases but cannot close check/use races. Metadata observation and bounded reads do not authorize creation, deletion, modification or restore. Same-user attackers, hard links to outside content, and concurrent adversarial replacement remain unsupported. Canary anomalies indicate evidence only. Before any broader operational access, verify an appropriate OS-supported containment mechanism rather than relying on lexical or pre-open checks.

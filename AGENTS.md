@@ -1,0 +1,7 @@
+# AegisFS agent instructions
+
+Read PROJECT_SPEC.md and the relevant docs before changes. Preserve existing work and distinguish proposed, implemented and verified behavior. Work only within the authorized phase. Record decisions, evidence, limitations and phase status in docs/DECISIONS.md and docs/PROGRESS.md. Consult the applicable repository skills in .agents/skills; restart or reload the Codex session if newly created skills are not yet discovered.
+
+Do not create ransomware, encryption simulators, destructive test tools, or operate on personal files or system directories. Tests use disposable owned roots and harmless operations. Never disable security controls, terminate unidentified processes, or perform containment outside controlled test subprocesses without explicit operator approval. Do not push without authorization. No security, recovery, attribution, accuracy or benchmark claim without evidence. Monitoring is observational and process attribution is probabilistic.
+
+Define contracts before implementations; add appropriate negative and regression tests, conduct independent review where available, resolve findings, and document commands and results. Do not infer that a phase is complete from code existence. Protect secrets and sensitive file contents from logs. Do not load untrusted model artifacts. Keep dependencies pinned and audit their provenance. Keep operation offline-first.
