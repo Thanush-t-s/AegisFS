@@ -27,3 +27,10 @@ runtime/
 models/artifacts/
 data/
 .pytest-tmp/
+
+# Phase 2B local datasets and model results
+ml-artifacts/
+ml-datasets/
+phase2b-benign-*.json
+phase2b-fresh-test-*.json
+phase2b-freeze-*/

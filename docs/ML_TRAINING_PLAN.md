@@ -8,3 +8,12 @@ Evaluate naive rules, multi-signal rules, Isolation Forest and hybrid on the sam
 
 
 Phase 2A implements a provisional, versioned window feature structure but does not train or load a model. Before Phase 2B, freeze feature semantics and missing-value treatment, establish consented normal workload provenance and session/host-separated partitions, and prove that fitting and threshold selection exclude held-out sessions. Synthetic Phase 2A examples cannot substantiate real ransomware detection accuracy.
+
+
+## Phase 2B implementation and limitations
+
+For this run the collector executed independent controlled Windows sessions with document edits, copying, zip create/extract, renames, temporary files and directories; an additional simple Python compilation category was held apart. Train/validation/fresh-test splits are by session. Unknown upstream event loss remains; known drops and processing errors were zero. This is not broad normal-workload coverage.
+
+`vectorize` consumes the existing short-window `Features`, uses identity preprocessing, zero plus availability flags for missing content, and excludes path/ID/time/label/quality from predictive input. Only benign sessions with acceptable known-loss status are eligible. Candidate 32/64 tree models fit on training windows; validation session minima provide threshold and candidate comparison. With six validation sessions the chosen lower 5% order statistic is the minimum, so validation IF alerts are zero by construction and candidate selection ties. This is not a meaningful model-selection result. Synthetic suspicious examples all include canary events unlike benign sessions, and previously used suspicious examples are not independent unseen attacks. Fresh benign sessions were collected after freezing this run; see PROGRESS.md for chronology and metrics.
+
+Stored numerical JSON avoids arbitrary pickle execution but is accepted only under an explicit trusted-directory assertion. Same-user malicious modification or poisoning of caller-approved data is not prevented; digest is integrity only. Retraining/model replacement is manual and requires provenance review. Random Forest remains deferred pending representative independently labelled data.

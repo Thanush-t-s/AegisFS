@@ -1,6 +1,6 @@
 # AegisFS
 
-AegisFS is a planned offline-first Windows desktop demonstration of observable file activity, explainable risk assessment and independently verifiable recovery. It is not an antivirus replacement or production security product. The backend includes a restricted observational monitoring and ingestion prototype, shared contracts, SQLite persistence and bounded fixture analyzers. No model, benchmark, executable or installer exists.
+AegisFS is a planned offline-first Windows desktop demonstration of observable file activity, explainable risk assessment and independently verifiable recovery. It is not an antivirus replacement or production security product. The backend includes a restricted observational monitoring and ingestion prototype, shared contracts, SQLite persistence and bounded fixture analyzers. An experimental locally trained anomaly model and evaluation tooling are available; no executable or installer exists.
 
 Start with [PROJECT_SPEC.md](PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [build plan](docs/BUILD_PLAN.md), [security policy](docs/SECURITY_POLICY.md), and [progress](docs/PROGRESS.md). Future development should use Python 3.11+, Node.js and Windows, with pinned dependencies and a disposable test workspace. Build and installation commands will be documented only once implemented and verified. No remote service or credentials are required by the planned product.
 
@@ -35,3 +35,8 @@ Automatic backup, recovery, unrestricted directories and production filesystem g
 ## Experimental behavioural detection
 
 Phase 2A adds bounded, per-root/session event windows, an event-rate baseline, uncalibrated weighted rules and grouped incident metadata. These consume normalized observations rather than opening event paths. Scores are not malware probabilities and a signal or incident does not establish damage. Unknown monitoring loss and missing content evidence remain visible; an unavailable or stale detector is not a clean bill of health. See [architecture](docs/ARCHITECTURE.md) and [benchmark plan](docs/BENCHMARK_PLAN.md). No ML model is trained.
+
+
+## Experimental anomaly model
+
+Phase 2B adds an opt-in Isolation Forest and hybrid assessments. Rules remain the operational default. Generated datasets and models belong under `%LOCALAPPDATA%\AegisFS`, not in Git. The model is trained on very short controlled benign sessions and is not a ransomware detector or a probability of maliciousness. Use only caller-controlled trusted artifact directories; hashes do not authenticate origin. Slow inference shares the detection worker and can cause reported backlog/loss. See [model card](docs/ML_MODEL_CARD.md) and [progress](docs/PROGRESS.md).

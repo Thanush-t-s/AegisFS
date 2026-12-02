@@ -21,3 +21,7 @@
 - **D15 — Behavioural windows:** monotonic session-relative 10/60-second hypothesis windows, bounded by stream/event caps; retain unknown classifications and signal capacity/late limitations.
 - **D16 — Risk and quality:** deterministic rate baseline and weighted rules share observations; score is not a probability, signals can be correlated, and monitoring/evidence quality is separate from risk.
 - **D17 — Incidents and comparisons:** persist bounded root/session incident groups under SQLite v2, with explicit lifecycle and no automatic closure; fixed synthetic held-out comparisons and separate real benign observations do not establish real-world performance.
+
+- **D18 — ML data and artifacts:** session-separated, reviewed benign data; schema v1 fixed feature order, zero-plus-availability for missing evidence. Export bounded numerical JSON, no pickle loading; a trusted local directory is an explicit caller assumption and SHA-256 is not authenticity.
+- **D19 — Limited validation:** 32/64 candidates tie under a validation-minimum threshold with six sessions; no meaningful model ranking can be claimed. An AND hybrid was selected experimentally on circular and canary-confounded validation, and rules remain the operational default.
+- **D20 — Worker limitations:** optional bounded numerical inference shares detection worker, so slow inference can delay rule processing and produce visible queue loss; no automatic retraining or hard timeout.

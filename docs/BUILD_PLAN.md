@@ -29,3 +29,6 @@ Phase 1B deliberately defers rolling backup, automatic copying and restoration. 
 
 
 Phase 2A evaluates fixed data-only synthetic sessions and separately collected benign Windows observations. Its heuristic defaults are not calibrated security claims. Phase 2B requires consented/provenanced normal training data, session-separated splits, a versioned feature contract, reproducible artifacts and a fresh independent test; Phase 2A data-only scenarios do not establish ransomware accuracy.
+
+
+Phase 2B uses a small real benign disposable-session dataset and a separately collected fresh benign test set; it does not establish production or malware performance. Supervised Random Forest remains deferred until representative, independently labeled data and an independent test exist. Phase 3A remains subject to its own approved scope and containment/recovery safety prerequisites.

@@ -25,3 +25,6 @@ The monitor accepts only registered disposable roots under the restricted fixtur
 
 
 Detection adds risks of missed or duplicated notifications, correlated benign bursts triggering rules, stale assessments, bounded-state evictions and fabricated certainty. Explicit monitoring/consumer health, missingness, timestamps and bounded references reduce ambiguity but cannot establish completeness. High entropy, signature mismatch and canary events are supporting observations, never proof of malware.
+
+
+ML adds training-data contamination, untrusted model replacement, schema drift, false anomalies, missing-data bias and inference backlog. Only explicitly trusted local artifacts and reviewed benign session manifests are eligible. Hashes are not authenticity, data provenance is not a defense against same-user tampering, and no adversarial ML robustness is claimed. Model anomalies cannot authorize containment or file actions.

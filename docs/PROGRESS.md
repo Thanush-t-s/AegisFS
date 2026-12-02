@@ -114,3 +114,58 @@ With `tracemalloc` enabled, the held-out **shared engine pass producing both det
 A separate single benign Windows disposable session recorded create/modify/rename/delete, five persisted observations and five assessments per detector, with zero alerts, zero known monitoring drops and zero processing failures. Offline replay quality was unavailable and evidence partial. Mean/max shared-engine processing time was 200.78/266.8 microseconds without tracemalloc. Different instrumentation makes these timings non-comparable. This one session cannot establish an operational false-positive rate.
 
 Independent Terra High reviewers approved restricted progression after corrections for worker liveness and staleness, delayed-ingestion freshness, transactional incident grouping and out-of-order first-observed time, and explicit unknown deletion counts. They noted correlated signals, finite samples, exact-case canary limitations, unknown upstream loss and historical incidents from delayed data. Phase 2B requires a separately provenanced session-split dataset, frozen feature semantics, trusted artifacts and actual ML evaluation; none exists yet.
+
+
+## Phase 2B — experimental anomaly model
+
+**Verdict: PASS WITH RESTRICTED SCOPE.** This is an engineering validation of an opt-in model, not evidence of real-world ransomware accuracy. Rules remain the operational default and only incident source. The selected experimental rule-and-anomaly fusion is not justified as superior: with six validation sessions the IF threshold is the minimum validation-session score, forcing zero IF/AND validation alerts; the synthetic validation session and previously seen synthetic suspicious sessions have canary triggers absent from benign collection. Inference shares the detection worker and can delay future rule assessments; bounded queue drops and degradation are exposed, but there is no hard inference timeout. Trusted artifact provenance relies on a caller-controlled-directory assertion; the hash is not authentication.
+
+Baseline: clean checkpoint `d096973`, Python 3.12.10, `pip check` passed, **86 passed, 1 skipped, 93% coverage**. Phase 2A synthetic evaluation repeated with the same alert counts. Installed from official PyPI: numpy 2.2.6, scipy 1.15.3, scikit-learn 1.6.1, joblib 1.5.1, threadpoolctl 3.6.0; `pip check` passed. No Pandas or deep-learning framework was added. Requirements are version-pinned but not hash-locked; dependency vulnerability audit remains outstanding.
+
+### Dataset, split and model
+Initial controlled collection: **35 independent sessions / 895 observations**: train 18 / 422, validation 6 / 138, prior exploratory test 6 / 146, held-apart simple-development workload 5 / 189. Workloads used disposable Windows roots for document edits, copying, zip create/extract, rename, temporary files, directory activity and small Python compilation. Known queue drops/processing failures were zero; OS/Watchdog loss is unknown. Previous exploratory test was viewed during development and is not treated as untouched. The model and fusion configuration were frozen at 2026-12-02 18:35:01 UTC before **six fresh benign test sessions / 142 observations** were collected at 18:35:14–18:35:15 UTC. Filesystem timestamps support that order but are not tamperproof; scripts validate IDs/hashes, not chronology. Across all 41 sessions, audit reported zero repeated IDs and zero identical full feature sequences, and 259 repeated individual vectors (which can naturally recur). Provenance and no-duplicate audit cannot prove absence of all duplicated source activity.
+
+Frozen model `e73bccd3-cee0-4de9-adf1-c9330eaa2a52`, dataset `2d1d2ef6-47e6-41b1-bf20-dc89ae7ce455`, schema 1, 15 features, seed 42, 32 estimators, max_samples 256, validation threshold -0.6546193187585628 on raw `score_samples` (lower is more anomalous). Candidate 32/64 validation session alert counts were both zero by construction; 32 won the engineering tie. JSON artifact envelope payload SHA-256 `a15dd5cdefcd9692b28b75273bfce011c1a67ccb53553239ef46a241db60f072`, artifact size 112,971 bytes. Training including candidate comparison took **1.507678 s wall / 1.46875 s process CPU** in this run. Numerical tree scores were checked against scikit-learn in tests; no untrusted pickle is loaded. Hash is integrity, not authenticity.
+
+### Four-way comparison
+Fresh benign test: six sessions / 142 observations / **1.687 s total monitored time**. Alert session counts and alert windows: baseline 2/6 and 3/142, rules 2/6 and 6/142, IF 0/6 and 0/142, experimental AND hybrid 0/6 and 0/142. Corresponding extrapolated alert windows/hour are 6,401.90, 12,803.79, 0 and 0 respectively; this 1.687-second denominator makes hourly extrapolation unstable and not a credible long-run rate. Prior synthetic suspicious traces were already viewed and are data-only, not attacks: two sessions / 54 observations. All four methods alerted in 2/2, with alert windows baseline 16, rules 41, IF 36, hybrid 36; first-alert seconds from fixture onset baseline 2.09/3.80, rules 0.77/1.20, IF 0.77/1.40, hybrid 0.77/1.40. These two samples and canary confounding cannot establish real-world recall, false-positive rates or superiority.
+
+### Performance and validation
+On 300 repeated synthetic calls per mode with `tracemalloc` enabled, this execution measured mean/p95/p99 microseconds: rule processing 864.96/1593.2/1895.5; IF-only with precomputed vector 324.64/435.4/505.0; hybrid including rules, vectorization, IF and fusion 1395.81/1758.5/1947.8. Process CPU per mode was 0.265625/0.109375/0.421875 s; traced Python allocation peaks 136,846/77,112/208,665 bytes. Sampled whole-process working-set peaks were 105,889,792/105,959,424/106,287,104 bytes, sequential in one process and not attributable memory increments. Tracing changes timing; benchmark modes do not perform equivalent work. A deliberate slow-inference test caused visible detection queue overflow; it is not a throughput benchmark.
+
+Final regression command:
+
+```powershell
+$base = Join-Path $env:LOCALAPPDATA 'AegisFS'
+$python = "$base\phase1a-venv\Scripts\python.exe"
+$env:COVERAGE_FILE = "$base\phase2b-final.coverage"
+& $python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing -rs
+& $python -m pip check
+git diff --check
+```
+
+Result: **99 passed, 0 failed, 2 skipped, 93% statement coverage** (1,564 statements, 108 missed). Both skips were Windows symlink creation privilege limitations; no policy was changed. The Windows integration exercised a trained fixture model on benign Watchdog events; it did not establish field performance. Two independent Terra High reviewers ran focused checks and approved restricted progression after fixes; the architecture/security rerun was **22 passed, 1 skipped**, and the statistical review focused run **13 passed, 1 skipped**. Earlier in-progress security review had two fixture failures, fixed by using genuinely distinct sessions. Reviewers explicitly identified threshold circularity, canary confounding, previously seen synthetic tests, tiny-duration rates, trusted-directory provenance limits and shared-worker backlog; all remain limitations.
+
+### Reproduction commands and runtime locations
+All generated data, model and evaluation outputs are outside the repository in `%LOCALAPPDATA%\AegisFS`. Use a new output path for collection; the commands below record this run's concrete paths. The dataset and model are local evaluation artifacts, not distributable trusted malware datasets.
+
+```powershell
+$base = Join-Path $env:LOCALAPPDATA 'AegisFS'
+$python = "$base\phase1a-venv\Scripts\python.exe"
+# Original independent collection (new output path):
+$dest = Join-Path $base ('phase2b-benign-' + [guid]::NewGuid().ToString() + '.json')
+& $python -m backend.tests.collect_ml_benign $dest
+# Freeze using the original collected dataset into a new directory:
+$data = "$base\phase2b-benign-8456174e-3634-4fc9-8ceb-2bb3bf667425.json"
+$dest = Join-Path $base ('phase2b-freeze-' + [guid]::NewGuid().ToString())
+& $python -m backend.tests.evaluate_ml $data $dest freeze
+# Fresh held-out collection, after freeze:
+$dest = Join-Path $base ('phase2b-fresh-test-' + [guid]::NewGuid().ToString() + '.json')
+& $python -m backend.tests.collect_ml_benign $dest --fresh-test
+# Evaluation writes fresh_results.json exclusively; use a new frozen directory for a rerun.
+& $python -m backend.tests.evaluate_ml_fresh "$base\phase2b-freeze-f8e4b635-7347-4515-82c9-110fad0d2a77" $data "$base\phase2b-fresh-test-77e3c6f6-1920-46b8-9c9d-95502eee20ce.json"
+& $python -m backend.tests.benchmark_ml "$base\phase2b-freeze-f8e4b635-7347-4515-82c9-110fad0d2a77" e73bccd3-cee0-4de9-adf1-c9330eaa2a52
+& $python -m backend.tests.audit_ml_duplicates $data "$base\phase2b-fresh-test-77e3c6f6-1920-46b8-9c9d-95502eee20ce.json"
+```
+
+The cited `evaluate_ml_fresh` invocation was run once successfully; because it creates `fresh_results.json` exclusively, rerunning it at the same directory will fail rather than overwrite. For a reproducible new evaluation use a new freeze output and genuinely fresh test sessions. Phase 3A requires separately reviewed safe process-investigation and recovery work; this phase does not provide backups or restore.

@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 
 from pydantic import Field
 from backend.app.models import Contract
+from backend.app.core.hybrid import assess_hybrid
 
 
 class BehavioralIncident(Contract):
@@ -33,10 +34,11 @@ class BehavioralIncident(Contract):
 
 class DetectionConsumer:
     """Owns the engine thread. Offer never blocks; loss and failures are retained."""
-    def __init__(self, db, engine, *, capacity=1024, incident_capacity=1000):
+    def __init__(self, db, engine, *, capacity=1024, incident_capacity=1000, ml_runtime=None):
         if capacity < 1 or incident_capacity < 1:
             raise ValueError('capacities must be positive')
         self.db, self.engine = db, engine
+        self.ml_runtime = ml_runtime
         self._queue = Queue(maxsize=capacity)
         self._capacity, self._incident_capacity = capacity, incident_capacity
         self._lock, self._incident_lock = Lock(), Lock()
@@ -46,6 +48,9 @@ class DetectionConsumer:
         self._accepted = self._processed = self._dropped = self._failures = 0
         self._reasons = set()
         self._last = None
+        self._last_ml = None
+        self._ml_state = self._initial_ml_state()
+        self._ml_failures = 0
         self._last_processed_at = None
         self._stale_after = getattr(getattr(engine, "config", None), "short_seconds", 10.0)
         self._state = 'stopped'
@@ -57,10 +62,20 @@ class DetectionConsumer:
             self._health = health_provider
             self._stop.clear()
             self._last = None
+            self._last_ml = None
+            self._ml_state = self._initial_ml_state()
             self._last_processed_at = None
             self._state = 'running'
             self._thread = Thread(target=self._run, name='aegisfs-detection', daemon=True)
             self._thread.start()
+
+    def _initial_ml_state(self):
+        if self.ml_runtime is None:
+            return 'model_unavailable'
+        # Runtime implementations may expose a validated, already-loaded model.
+        # An unspecified state remains loading until the first assessment.
+        state = getattr(self.ml_runtime, 'model_state', 'model_loading')
+        return state if state in ('model_ready', 'model_unavailable', 'model_loading') else 'model_loading'
 
     def offer(self, event, *, canary=None, observed_monotonic=None):
         """Enqueue metadata; optional timestamp must share this process monotonic clock."""
@@ -105,8 +120,25 @@ class DetectionConsumer:
                 result = self.engine.consume(event, canary=canary, health=self._quality())
                 if result.assessment.severity in ('medium', 'high', 'critical'):
                     self._record(result.assessment)
+                # Optional inference stays on this bounded worker, never the callback.
+                # Failures are isolated from rule processing and incident persistence.
+                ml = None
+                ml_state = 'model_unavailable'
+                if self.ml_runtime is not None:
+                    try:
+                        ml = self.ml_runtime.assess(result.features_short)
+                        ml_state = ml.state
+                        if ml_state == 'inference_failed':
+                            with self._lock:
+                                self._ml_failures += 1
+                    except Exception:
+                        ml_state = 'inference_failed'
+                        with self._lock:
+                            self._ml_failures += 1
                 with self._lock:
                     self._last = result
+                    self._last_ml = ml
+                    self._ml_state = ml_state
                     self._last_processed_at = offered_at
                     self._processed += 1
             except Exception:
@@ -199,7 +231,32 @@ class DetectionConsumer:
                 self._reasons.add('detection_worker_stopped')
             return {'state': self._state, 'accepted': self._accepted, 'processed': self._processed,
                 'dropped': self._dropped, 'failures': self._failures, 'queue_depth': self._queue.qsize(),
-                'queue_capacity': self._capacity, 'reasons': tuple(sorted(self._reasons))}
+                'queue_capacity': self._capacity, 'reasons': tuple(sorted(self._reasons)),
+                'ml_state': self._ml_state, 'ml_failures': self._ml_failures}
+
+    def latest_ml(self):
+        """Return the latest ML result, or None when there is no current result.
+
+        See status()['ml_state'] for unavailable and failure states. A stopped,
+        stale or unhealthy observation must not be presented as current ML.
+        """
+        current = self.latest()
+        if current is None or current.assessment.quality == 'unavailable':
+            return None
+        with self._lock:
+            if self._last is None or self._last.features_short is not current.features_short:
+                return None
+            return self._last_ml
+
+    def latest_hybrid(self, strategy='rule_only'):
+        result = self.latest()
+        if result is None:
+            return None
+        with self._lock:
+            ml = (self._last_ml if self._last is not None
+                  and self._last.features_short is result.features_short
+                  and result.assessment.quality != 'unavailable' else None)
+        return assess_hybrid(result, ml, strategy)
 
     def stop(self, timeout=10.0):
         if timeout < 0:

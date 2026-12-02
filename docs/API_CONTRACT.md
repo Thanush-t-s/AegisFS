@@ -22,3 +22,8 @@ Internal model JSON uses `schema_version: 1` (integer), UUID identifiers, UTC-aw
 ## Phase 2A internal contracts
 
 `Features` schema version 1, `BaselineAssessment`, and `Assessment` are Python data structures, not HTTP endpoints. Feature intervals are based on event observation time and session-relative monotonic elapsed time; assessment time is separately recorded. Results provide scores, severity, measured contributing values, event references, potential paths, quality, completeness and limitations. Monitoring unavailability and detection worker/queue failures must not be represented as a safe state. SQLite user_version 2 adds behavioral incident records; existing event JSON remains readable.
+
+
+## Phase 2B internal ML contract
+
+The ML vector schema v1 has a fixed named order documented in ML_MODEL_CARD.md. `MLAssessment` exposes model version, raw `score_samples`, threshold, anomaly/inlier or unavailable/failed state, feature values and missingness; the score is not a probability or causal explanation. Optional `DetectionConsumer` ML and experimental hybrid accessors are internal only. Rules remain operational default; absent/failed ML falls back to rules. No HTTP or WebSocket endpoint is implemented.

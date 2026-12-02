@@ -15,3 +15,6 @@ Only explicitly registered, stable, caller-controlled disposable temporary roots
 
 
 Phase 2A detection treats paths as opaque metadata; it must not initiate file access from events. Canary and signature/entropy signals do not prove maliciousness. Monitoring degradation and missing observations remain visible independently of risk. An incident denotes potentially affected paths, not verified damage or process attribution.
+
+
+Phase 2B loads only numerical JSON from an explicitly asserted trusted local directory; it never loads arbitrary pickle/joblib artifacts. The assertion is a trust boundary, not proof of origin. Bounds and hashes reduce malformed/corrupt input risk but do not authenticate artifacts or prevent same-user replacement, path races or poisoned training data. Never convert runtime observations into trusted training data automatically. Optional inference shares the bounded detector worker and can delay rule processing; loss must remain visible.
