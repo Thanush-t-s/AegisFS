@@ -202,3 +202,31 @@ The investigation-only report timing on Intel Core i7-10610U, eight logical proc
 The user has explicitly authorized accepting the independently reviewed incident/process investigation subset and deferring active backup, recovery and automatic containment. **Restricted investigation subset: PASS. Original recovery verdict: FAIL and unchanged.** The earlier instruction to leave Phase 3A uncommitted is superseded only for this accepted subset. No snapshot, verification or recovery operation is enabled; metadata is not proof of recoverable content.
 
 Closure verification at b131bcc with the uncommitted subset: `pip check` passed; `python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing -rs` returned **108 passed, 2 skipped, 93% coverage**. Two skips remain Windows symlink privileges. Independent closure review of investigation and unsupported-recovery tests returned **9 passed**, with no process-control or active recovery functionality found. A checkpoint is authorized after Git content review.
+
+
+## Phase 3B — local API and telemetry
+
+**Verdict: PASS WITH RESTRICTED SCOPE.** The authorized Phase 3A investigation subset was checkpointed at `deb4127`; the original active-recovery verdict remains FAIL. The local API provides authenticated loopback access to monitoring, detection, incidents and model status. Snapshot, recovery and automatic containment remain unsupported. The shipped launcher starts with monitoring stopped and rule-only inference; a trusted caller may inject a validated optional model into the app factory. It binds `127.0.0.1`, uses a capability supplied on a private inherited stdin pipe, disables proxy headers/access logs, and accepts private-pipe shutdown. The supervisor must generate a fresh cryptographic secret and protect the pipe; same-user compromise is outside this boundary. Browser CORS preflight is unsupported.
+
+The WebSocket authenticates before acceptance, checks exact Origin, bounds client count and queues, times out sends and reports sequence gaps/dropped messages. Incident notification scanning is best effort; more than 1,000 persisted incidents sets a sticky gap and degraded health, so it does not claim complete notification delivery. Watchdog's upstream queue is unbounded and prior event loss is unknown. A stalled Watchdog stop helper may remain alive after timeout. Only health, capabilities and event page responses have complete generated response schemas; other payloads are documented dynamic JSON. CPU telemetry is unavailable; RSS is backend-process only. Benchmarks endpoint reports unavailable without a provenance provider; no historical numbers are presented as live telemetry.
+
+Dependency changes from official PyPI: FastAPI 0.115.12, Starlette 0.46.2, Uvicorn 0.34.2, WebSockets 15.0.1, AnyIO 4.9.0, h11 0.16.0, idna 3.10, sniffio 1.3.1, click 8.5.1; HTTPX 0.28.1, httpcore 1.0.9 and certifi 2025.4.26 are development dependencies; colorama 0.4.6 is now also runtime. Existing Python 3.12.10 environment reused; `pip check` passed. Pins are not hash-locked, and no complete vulnerability audit is claimed.
+
+Final commands (PowerShell, repository root):
+
+```powershell
+$python = "$env:LOCALAPPDATA\AegisFS\phase1a-venv\Scripts\python.exe"
+$env:COVERAGE_FILE = "$env:LOCALAPPDATA\AegisFS\phase3b-final.coverage"
+& $python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing -rs
+& $python -m pytest backend/tests/test_api_network_windows.py -p no:cacheprovider -q -s
+& $python -m pip check
+git diff --check
+```
+
+Final regression after model-readiness and unavailable-RSS fixes: **126 passed, 0 failed, 2 skipped**, 91% statement coverage (2,206 statements, 202 missed). Skips are existing Windows symlink privilege limitations. Coverage shows launcher 0% because it executes in a subprocess not traced by this coverage run; the actual private-pipe launcher network test ran and shut down with exit 0. The real Windows loopback test observed harmless filesystem activity through Watchdog, SQLite, deterministic detection, a trained in-memory test model, REST and authenticated WebSocket telemetry. The actual production model was not retrained. An earlier API review run had two intermittent TestClient cancellation failures; handler cleanup was fixed and four affected tests passed ten repeated runs each.
+
+Independent architecture and security Terra High re-reviews approved restricted progression after fixes; the architecture focused suite reported **15 passed**, security reported **14 passed plus one cancellation test**, and the final suite above includes stale-assessment and model-readiness/RSS regressions. The security reviewer independently verified the latter two tests (**2 passed**). Initial findings fixed included missed/stale telemetry semantics, timeout of initial WebSocket send, cancellation task cleanup, database schema health and incident scan gap visibility. Remaining limitations include partial response typing, incomplete incident notifications beyond 1,000, unknown upstream losses, no browser preflight and the trusted-supervisor/same-user boundary.
+
+Actual Windows loopback measurement (`python -m pytest backend/tests/test_api_network_windows.py -p no:cacheprovider -q -s`): ten sequential requests each had mean health **3.775 ms**, events **3.682 ms**, synthetic-incident report **4.065 ms**; one harmless file write to event-bearing WebSocket update took **74.550 ms**. The backend interpreter showed **29.30% CPU over 0.639 s** and **148,111,360 bytes RSS** in one snapshot. A simulated stalled client with queue size 2 retained the latest two of ten messages and recorded eight drops; this is not an end-to-end slow-network throughput benchmark. These small measurements do not establish sustained performance or commercial superiority.
+
+A reviewer-created disposable probe directory `C:\Users\tstha\AppData\Local\Temp\aegisfs-review-g7td5bve` remains after the automatic policy check blocked its removal; the check returned no further reason. It is outside the repository and is not included in Git.

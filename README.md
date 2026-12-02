@@ -45,3 +45,16 @@ Phase 2B adds an opt-in Isolation Forest and hybrid assessments. Rules remain th
 ## Phase 3A investigation
 
 Incident and process investigation are observational. Process presence is not file-operation attribution; existing incidents may lack assessment details that were never persisted. Active snapshots, integrity checks and recovery remain unsupported because the required verified Windows filesystem containment is not available. Backup metadata alone does not protect files or prove recovery. See [recovery design](docs/RECOVERY_DESIGN.md) and [limitations](docs/RECOVERY_LIMITATIONS.md).
+
+
+## Local backend (Phase 3B)
+
+The backend is an offline-first experimental service for preconfigured disposable roots. It requires a fresh capability supplied through a protected inherited stdin pipe by a trusted supervisor; do not put it in command arguments, URLs or logs. The future Electron main process must own that pipe and proxy narrowly scoped calls for its isolated renderer. The shipped launcher listens only on `127.0.0.1`, starts monitoring stopped, and accepts `shutdown` on the private pipe. It does not provide a browser-facing CORS/preflight flow.
+
+Launcher command (requires the private supervisor pipe described above, an existing database parent directory, and an exact WebSocket origin):
+
+```powershell
+& "$env:LOCALAPPDATA\AegisFS\phase1a-venv\Scripts\python.exe" -m backend.app.server --database "$env:LOCALAPPDATA\AegisFS\api.sqlite" --port 8765 --origin http://localhost:3000
+```
+
+This command is not a standalone credential bootstrap: the supervisor must first send a cryptographically random capability as one line and keep stdin open; closing stdin shuts the server down. The capability is sent on API requests as `X-AegisFS-Capability`. See [API contract](docs/API_CONTRACT.md). Recovery, snapshots and automatic containment remain unsupported.

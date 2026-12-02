@@ -1,7 +1,7 @@
 # Project specification
 
 ## Scope and status
-Phase 0 defines the system and its evidence gates. Phases 1A–2B provide restricted monitoring, deterministic detection and experimental anomaly-model foundations, detailed in PROGRESS.md; remaining product capabilities are proposed. No teammate specifications were present in the initial empty repository. The supplied brief is the source of the pastel direction.
+Phase 0 defines the system and its evidence gates. Phases 1A–3B provide restricted monitoring, experimental detection, read-only investigation and a local API foundation, detailed in PROGRESS.md; active backup, recovery, containment and remaining product capabilities are unsupported or proposed. No teammate specifications were present in the initial empty repository. The supplied brief is the source of the pastel direction.
 
 ## Goal and boundaries
 An operator monitors selected owned roots, sees file-level evidence and system health, investigates risk, and restores a selected verified version to a chosen destination. The system must report missing or degraded observations, unavailable models and failed recovery honestly. It cannot guarantee interception or recovery, and is not a commercial antivirus replacement.

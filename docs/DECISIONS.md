@@ -30,3 +30,6 @@
 - **D22 — Investigation and privacy:** inspect persisted incident evidence with explicit missing fields; psutil observations are read-only process metadata, not file-event attribution. No command line, environment or process-control interface.
 
 - **D23 — Authorized Phase 3A restricted closure:** accept the independently reviewed read-only investigation subset while preserving the original recovery FAIL. Active backup, verification, restore and automatic containment remain unsupported and deferred.
+
+- **D24 — Local API boundary:** capability over private supervisor pipe and header, loopback peer/Host, exact WS origin, no permissive browser CORS, bounded queues and inputs. Electron main-process proxy remains future work.
+- **D25 — Honest telemetry:** notifications are best effort, sticky gap over 1,000 incidents; stale results are historical; no recovery, containment or unproven model/benchmark data is invented.

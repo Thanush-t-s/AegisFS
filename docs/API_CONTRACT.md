@@ -32,3 +32,25 @@ The ML vector schema v1 has a fixed named order documented in ML_MODEL_CARD.md. 
 ## Phase 3A internal investigation and recovery contracts
 
 Investigation returns bounded structured local evidence and explicit missing observations; no HTTP endpoint exists. Historical detection or process values absent from persistence are unavailable, not reconstructed guesses. Capture, verification and recovery requests accept identifiers and explicit intent only, return unsupported, and do not access storage or persist a success. Caller assertions are not authenticated authorization. Backup metadata does not establish that a snapshot exists.
+
+
+## Phase 3B implemented local contract
+
+This section supersedes earlier statements that no API exists. Server binds `127.0.0.1` only in the shipped launcher. Every HTTP request and WebSocket handshake requires a loopback peer, loopback Host and `X-AegisFS-Capability`; token is supplied by trusted supervisor through a private inherited pipe. WebSocket additionally requires an exact configured Origin. No capability in URL or logs. Request body maximum 4,096 bytes; WebSocket protocol input bound is 4,096 bytes. No unrestricted CORS or browser preflight; clients use a native/Electron main-process bridge. Same-user compromise is not excluded by the capability.
+
+Success: `{schema_version: 1, data: ..., request_id: UUID}`. Error: `{schema_version: 1, error: {code, message, retryable}, request_id}` with generic 400/401/403/404/409/413/422/503 as applicable; no stack traces. Health, capability and event-page responses have typed response models; remaining payloads are currently dynamic JSON rather than a complete generated type contract. `/openapi.json` is authenticated and enabled only by an explicit non-packaged factory configuration.
+
+| Method and path | Input / response |
+|---|---|
+| GET `/api/v1/health`, `/status`, `/capabilities` | Actual DB, monitor, detector, evidence and supported capability states; recovery/containment unsupported |
+| GET `/api/v1/monitoring/status` | Monitor status and preconfigured root IDs |
+| POST `/api/v1/monitoring/start` | `{root_id: UUID}`, no paths; start only a preconfigured disposable root |
+| POST `/api/v1/monitoring/stop` | Stop monitoring and drain supported workers |
+| GET `/api/v1/events` | `limit` 1–100, `offset` 0–100000, optional UUID `root_id` and operation enum; timestamp/ID order, offset pagination may shift |
+| GET `/api/v1/detection/status`, `/latest`, `/features`, `/history` | Status and latest result or explicit unavailable/historical; history not persisted |
+| GET `/api/v1/incidents` | Bounded `limit`/`offset` list |
+| GET `/api/v1/incidents/{uuid}`, `/evidence`, `/report` | Stored incident, bounded referenced evidence or structured investigation report |
+| GET `/api/v1/ml/status`, `/model-card`, `/api/v1/benchmarks` | Actual injected model metadata or unavailable; methodology-only card; benchmarks unavailable without provenance provider |
+| WS `/ws/telemetry` | Authenticated exact-Origin initial snapshot then actual health, incident and degraded updates |
+
+WebSocket message: `{schema_version: 1, stream_id: UUID, sequence: integer, type, occurred_at: UTC, data}`. `initial_state` is followed by `health_update`, `incident_notification` or `degraded` where applicable. Bounded per-client queues discard oldest messages on overflow; sequence gaps and a dropped-message count indicate loss. Notifications are best effort; a sticky health gap is set when incident count exceeds the 1,000-record scan limit. Client should reconnect and fetch snapshots. Resource data includes backend-process RSS in bytes when available, connected clients, telemetry time and dropped message count; CPU telemetry is unavailable. A healthy HTTP response does not imply complete monitoring or file protection.

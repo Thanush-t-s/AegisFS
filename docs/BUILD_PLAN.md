@@ -35,3 +35,6 @@ Phase 2B uses a small real benign disposable-session dataset and a separately co
 
 
 Phase 3A recovery acceptance is blocked: two pre-implementation security reviews found no existing verified handle-relative Windows containment and safe publication mechanism. Investigation and fail-closed contracts can be developed independently, but metadata is not a snapshot. Do not mark active backup, integrity verification, recovery demonstration or recovery benchmark complete without a separately reviewed design and real tests.
+
+
+Phase 3A scope was expressly revised to accept the reviewed investigation subset, while the original active recovery verdict remains FAIL. Phase 3B is a local backend only. Frontend work must honor unavailable recovery, partial API typing, private capability bridging and telemetry loss semantics; no Restore control should imply an operation exists.

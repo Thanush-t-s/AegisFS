@@ -31,3 +31,6 @@ ML adds training-data contamination, untrusted model replacement, schema drift, 
 
 
 Phase 3A design reviews identified unresolved active-operation risks: path replacement after checks, hard links, reparse points, unsafe vault/output publication and inadvertent overwrite. No verified handle-relative Windows containment exists in the current implementation. Capture, verification and recovery remain unsupported rather than assuming a disposable path is a security boundary. Process metadata cannot establish file-event causation.
+
+
+Phase 3B introduces risks from loopback callers, browser origins, DNS rebinding, leaked capabilities, oversized inputs and slow WebSocket clients. Peer/Host checks, exact Origins, capability authentication, body limits, bounded client queues and send timeouts mitigate the reviewed cases; a stolen secret, same-user malware, trusted-supervisor compromise and loss upstream of telemetry remain outside claimed protection. Notification scans are capped and explicitly mark overflow.

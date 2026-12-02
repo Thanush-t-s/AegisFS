@@ -21,3 +21,6 @@ Phase 2B loads only numerical JSON from an explicitly asserted trusted local dir
 
 
 Phase 3A investigation is observational and process attribution remains unavailable unless independently supported. Do not expose process command lines or environments. Active snapshot, integrity verification and recovery remain disabled pending the verified containment gate in RECOVERY_DESIGN.md. Opaque IDs and explicit caller assertions do not themselves establish authorization.
+
+
+Phase 3B binds the launcher to IPv4 loopback, requires a per-launch supervisor-provided capability, checks loopback peer/Host and exact allowed origins, and disables proxy headers and access logs. The supervisor must generate a cryptographically random capability and protect the inherited pipe; same-user compromise and a malicious supervisor remain outside this control. Browser preflight is unsupported. Never add arbitrary path, process control, recovery or shell APIs. Bounded WebSocket queues may lose messages; expose sequence gaps rather than claiming delivery.
