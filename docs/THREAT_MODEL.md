@@ -22,3 +22,6 @@ Trusted disposable roots are explicitly caller-controlled, including their paren
 ## Monitoring threat boundary
 
 The monitor accepts only registered disposable roots under the restricted fixture assumptions. The underlying Watchdog/OS stream may duplicate, coalesce or lose events; application queue overflow and processing failures are counted separately from unknown pre-delivery loss. Untrusted event paths must never authorize filesystem operations. Root replacement and reparse races by a hostile actor remain out of scope; checks are not atomic containment. Persistence contains relative names and requires appropriate local protection.
+
+
+Detection adds risks of missed or duplicated notifications, correlated benign bursts triggering rules, stale assessments, bounded-state evictions and fabricated certainty. Explicit monitoring/consumer health, missingness, timestamps and bounded references reduce ambiguity but cannot establish completeness. High entropy, signature mismatch and canary events are supporting observations, never proof of malware.

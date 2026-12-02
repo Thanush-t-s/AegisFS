@@ -74,10 +74,11 @@ class MonitorService:
     Failed writes are counted and not retried; overflow is counted. A timed-out
     shutdown retains the worker and reports failure until a later stop joins it.
     """
-    def __init__(self, db: Database, *, queue_capacity: int = 1024, observer_factory=Observer):
+    def __init__(self, db: Database, *, queue_capacity: int = 1024, observer_factory=Observer, detection=None):
         if queue_capacity < 1:
             raise ValueError('queue capacity must be positive')
         self.db = db
+        self.detection = detection
         self._capacity = queue_capacity
         self._queue = Queue(maxsize=queue_capacity)
         self._factory = observer_factory
@@ -173,6 +174,8 @@ class MonitorService:
                     if db_path == resolved or resolved in db_path.parents:
                         raise AccessRejected('database must be outside monitored roots')
                     observer.schedule(_Handler(self, root_id), str(root), recursive=True)
+                if self.detection is not None:
+                    self.detection.start(self.status)
                 self._worker = Thread(target=self._consume, name='aegisfs-ingestion', daemon=True)
                 self._worker.start()
                 observer.start()
@@ -196,6 +199,11 @@ class MonitorService:
                         self._worker.join(timeout=5)
                         if not self._worker.is_alive():
                             self._worker = None
+                if self.detection is not None:
+                    try:
+                        self.detection.stop(5)
+                    except Exception:
+                        pass
                 with self._lock:
                     self._state = 'failed'
                     self._reasons.add('observer_start_failure')
@@ -242,7 +250,11 @@ class MonitorService:
                 with self._lock:
                     self._persisted += 1
                     self._last_persisted = datetime.now(timezone.utc)
-                for canary in self.db.canaries_for_event(value):
+                canaries = self.db.canaries_for_event(value)
+                if self.detection is not None:
+                    self.detection.offer(value, canary=bool(canaries),
+                        observed_monotonic=(self._started_ns + value.elapsed_ns) / 1e9)
+                for canary in canaries:
                     evidence = DetectionEvidence(evidence_id=uuid5(value.event_id, str(canary.canary_id)),
                         kind='canary_event_observed', description='Event affected registered canary metadata; content not verified',
                         observed_at=value.observed_at, event_id=value.event_id)
@@ -288,6 +300,8 @@ class MonitorService:
                     if self._worker.is_alive():
                         raise TimeoutError('ingestion worker did not stop')
                     self._worker = None
+                if self.detection is not None:
+                    self.detection.stop(max(0, deadline - monotonic()))
             except Exception:
                 with self._lock:
                     self._state = 'failed'

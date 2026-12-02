@@ -26,3 +26,6 @@ Original Phase 1A required safe creation and inspection of disposable canaries. 
 
 
 Phase 1B deliberately defers rolling backup, automatic copying and restoration. Backup metadata is not a backup or evidence of recoverability. A separately reviewed, explicitly authorized scope must establish safe containment, retention, atomicity and verified recovery before active backup work.
+
+
+Phase 2A evaluates fixed data-only synthetic sessions and separately collected benign Windows observations. Its heuristic defaults are not calibrated security claims. Phase 2B requires consented/provenanced normal training data, session-separated splits, a versioned feature contract, reproducible artifacts and a fresh independent test; Phase 2A data-only scenarios do not establish ransomware accuracy.

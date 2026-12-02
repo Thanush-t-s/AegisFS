@@ -1,0 +1,220 @@
+"""Bounded asynchronous detection and observational incident persistence.
+
+Only normalized event metadata is consumed. Event paths are never opened.
+"""
+from dataclasses import replace
+from datetime import datetime
+from math import isfinite
+from queue import Empty, Full, Queue
+from threading import Event, Lock, Thread
+from time import monotonic
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pydantic import Field
+from backend.app.models import Contract
+
+
+class BehavioralIncident(Contract):
+    incident_id: UUID
+    root_id: UUID
+    session_id: UUID
+    first_observed: datetime
+    latest_observed: datetime
+    severity: Literal['medium', 'high', 'critical']
+    status: Literal['open', 'investigating', 'closed'] = 'open'
+    event_ids: tuple[UUID, ...] = Field(default=(), max_length=256)
+    affected_paths: tuple[str, ...] = Field(default=(), max_length=256)
+    quality: Literal['complete', 'degraded', 'unavailable']
+    evidence_completeness: Literal['partial'] = 'partial'
+    limitations: tuple[str, ...] = Field(default=(), max_length=64)
+    references_truncated: bool = False
+
+
+class DetectionConsumer:
+    """Owns the engine thread. Offer never blocks; loss and failures are retained."""
+    def __init__(self, db, engine, *, capacity=1024, incident_capacity=1000):
+        if capacity < 1 or incident_capacity < 1:
+            raise ValueError('capacities must be positive')
+        self.db, self.engine = db, engine
+        self._queue = Queue(maxsize=capacity)
+        self._capacity, self._incident_capacity = capacity, incident_capacity
+        self._lock, self._incident_lock = Lock(), Lock()
+        self._stop = Event()
+        self._thread = None
+        self._health = lambda: None
+        self._accepted = self._processed = self._dropped = self._failures = 0
+        self._reasons = set()
+        self._last = None
+        self._last_processed_at = None
+        self._stale_after = getattr(getattr(engine, "config", None), "short_seconds", 10.0)
+        self._state = 'stopped'
+
+    def start(self, health_provider):
+        with self._lock:
+            if self._thread is not None:
+                raise RuntimeError('detection consumer already started')
+            self._health = health_provider
+            self._stop.clear()
+            self._last = None
+            self._last_processed_at = None
+            self._state = 'running'
+            self._thread = Thread(target=self._run, name='aegisfs-detection', daemon=True)
+            self._thread.start()
+
+    def offer(self, event, *, canary=None, observed_monotonic=None):
+        """Enqueue metadata; optional timestamp must share this process monotonic clock."""
+        if observed_monotonic is not None and (not isfinite(observed_monotonic) or observed_monotonic > monotonic()):
+            raise ValueError("invalid monotonic observation time")
+        with self._lock:
+            if self._state not in ('running', 'degraded'):
+                self._dropped += 1
+                self._reasons.add('consumer_unavailable')
+                return False
+            try:
+                self._queue.put_nowait((event, canary, monotonic() if observed_monotonic is None else observed_monotonic))
+            except Full:
+                self._dropped += 1
+                self._reasons.add('detection_queue_overflow')
+                self._state = 'degraded'
+                return False
+            self._accepted += 1
+            return True
+
+    def _quality(self):
+        health = self._health()
+        with self._lock:
+            reasons = tuple(sorted(self._reasons))
+            dropped, failures = self._dropped, self._failures
+        if health is None:
+            return None
+        if reasons:
+            health = health.model_copy(update={'state': 'degraded' if health.state in ('running', 'degraded') else health.state,
+                'dropped_events': health.dropped_events + dropped,
+                'processing_failures': health.processing_failures + failures,
+                'degraded_reasons': tuple(sorted(set(health.degraded_reasons) | set(reasons)))})
+        return health
+
+    def _run(self):
+        while not self._stop.is_set() or not self._queue.empty():
+            try:
+                event, canary, offered_at = self._queue.get(timeout=0.1)
+            except Empty:
+                continue
+            try:
+                result = self.engine.consume(event, canary=canary, health=self._quality())
+                if result.assessment.severity in ('medium', 'high', 'critical'):
+                    self._record(result.assessment)
+                with self._lock:
+                    self._last = result
+                    self._last_processed_at = offered_at
+                    self._processed += 1
+            except Exception:
+                with self._lock:
+                    self._failures += 1
+                    self._reasons.add('detection_processing_failure')
+                    if self._state in ('running', 'degraded'):
+                        self._state = 'degraded'
+            finally:
+                self._queue.task_done()
+
+    def _record(self, a):
+        # Transaction spans lookup and update, including across separate consumers.
+        with self.db.transaction() as c:
+            row = c.execute("SELECT payload FROM behavioral_incidents WHERE root_id=? AND session_id=? AND status IN ('open','investigating') ORDER BY created_at DESC LIMIT 1", (str(a.root_id), str(a.session_id))).fetchone()
+            old = BehavioralIncident.model_validate_json(row[0]) if row else None
+            refs = a.event_ids[:256]
+            first = a.ended_at
+            if refs:
+                row = c.execute("SELECT MIN(observed_at) FROM events WHERE id IN (" + ",".join("?" for _ in refs) + ")", tuple(map(str, refs))).fetchone()
+                if row[0]:
+                    first = datetime.fromisoformat(row[0])
+            if old is None:
+                if c.execute("SELECT COUNT(*) FROM behavioral_incidents").fetchone()[0] >= self._incident_capacity:
+                    raise RuntimeError('behavioral incident capacity reached')
+                incident = BehavioralIncident(incident_id=uuid4(), root_id=a.root_id, session_id=a.session_id,
+                    first_observed=first, latest_observed=a.ended_at, severity=a.severity,
+                    event_ids=tuple(refs), affected_paths=tuple(a.affected_paths[:256]),
+                    quality=a.quality, limitations=tuple(a.limitations[:64]),
+                    references_truncated=len(a.event_ids) > 256 or len(a.affected_paths) > 256 or len(a.limitations) > 64)
+                c.execute("INSERT INTO behavioral_incidents VALUES (?, ?, ?, ?, ?, ?)",
+                    (str(incident.incident_id), str(incident.root_id), str(incident.session_id), incident.status, incident.first_observed.isoformat(), incident.model_dump_json()))
+            else:
+                ids = tuple(dict.fromkeys((*old.event_ids, *a.event_ids)))
+                paths = tuple(dict.fromkeys((*old.affected_paths, *a.affected_paths)))
+                limitations = tuple(dict.fromkeys((*old.limitations, *a.limitations)))
+                severity = max((old.severity, a.severity), key=('medium', 'high', 'critical').index)
+                incident = old.model_copy(update={'first_observed': min(old.first_observed, first),
+                    'latest_observed': max(old.latest_observed, a.ended_at),
+                    'severity': severity, 'event_ids': ids[:256], 'affected_paths': paths[:256],
+                    'quality': max((old.quality, a.quality), key=('complete', 'degraded', 'unavailable').index), 'limitations': limitations[:64],
+                    'references_truncated': old.references_truncated or len(ids) > 256 or len(paths) > 256 or len(limitations) > 64})
+                c.execute("UPDATE behavioral_incidents SET created_at=?, payload=? WHERE id=?", (incident.first_observed.isoformat(), incident.model_dump_json(), str(incident.incident_id)))
+
+    def set_incident_status(self, incident_id, status):
+        if status not in ('open', 'investigating', 'closed'):
+            raise ValueError('invalid incident status')
+        with self.db.transaction() as c:
+            row = c.execute("SELECT payload FROM behavioral_incidents WHERE id=?", (str(incident_id),)).fetchone()
+            if row is None:
+                raise KeyError(incident_id)
+            incident = BehavioralIncident.model_validate_json(row[0])
+            if incident.status == 'closed' and status != 'closed':
+                raise ValueError('closed incidents cannot be reopened')
+            incident = incident.model_copy(update={'status': status})
+            c.execute("UPDATE behavioral_incidents SET status=?, payload=? WHERE id=?", (status, incident.model_dump_json(), str(incident_id)))
+
+    def latest(self):
+        self.status()  # Refresh worker liveness even if status was never requested.
+        with self._lock:
+            result = self._last
+            state = self._state
+            reasons = tuple(sorted(self._reasons))
+            processed_at = self._last_processed_at
+        if result is None:
+            return None
+        try:
+            health = self._health()
+        except Exception:
+            health = None
+            reasons = (*reasons, 'monitoring_health_unavailable')
+        if state not in ('running', 'degraded') or health is None or health.state not in ('running', 'degraded'):
+            quality, extra = 'unavailable', ('monitoring_or_detection_unavailable', *reasons)
+        elif processed_at is None or monotonic() - processed_at >= self._stale_after:
+            quality, extra = 'unavailable', ('assessment_stale',)
+        elif state == 'degraded' or health.state == 'degraded':
+            quality, extra = 'degraded', reasons or ('monitoring_degraded',)
+        else:
+            return result
+        quality = max((quality, result.assessment.quality), key=('complete', 'degraded', 'unavailable').index)
+        assessment = replace(result.assessment, quality=quality, limitations=tuple(sorted(set(result.assessment.limitations) | set(extra))),
+            explanation=result.assessment.explanation + f' Current monitoring quality: {quality}.')
+        baseline = replace(result.baseline, quality=quality, limitations=tuple(sorted(set(result.baseline.limitations) | set(extra))))
+        return replace(result, assessment=assessment, baseline=baseline)
+
+    def status(self):
+        with self._lock:
+            if self._thread is not None and not self._thread.is_alive() and self._state in ('running', 'degraded'):
+                self._state = 'failed'
+                self._reasons.add('detection_worker_stopped')
+            return {'state': self._state, 'accepted': self._accepted, 'processed': self._processed,
+                'dropped': self._dropped, 'failures': self._failures, 'queue_depth': self._queue.qsize(),
+                'queue_capacity': self._capacity, 'reasons': tuple(sorted(self._reasons))}
+
+    def stop(self, timeout=10.0):
+        if timeout < 0:
+            raise ValueError('timeout must be nonnegative')
+        with self._lock:
+            thread = self._thread
+            if thread is None:
+                return
+            self._state = 'stopping'
+            self._stop.set()
+        thread.join(timeout)
+        with self._lock:
+            if thread.is_alive():
+                self._state = 'failed'
+                self._reasons.add('detection_shutdown_timeout')
+                raise TimeoutError('detection worker did not stop')
+            self._thread = None
+            self._state = 'stopped'

@@ -17,3 +17,7 @@
 
 - **D13 — Observational ingestion:** Watchdog 6.0.0 on controlled disposable roots, bounded application queue, single per-event SQLite writer, explicit health and loss accounting. OS notification loss cannot be derived from application counters. No event-triggered file operations.
 - **D14 — Backup deferral:** Phase 1B implements no automatic backup or restore; metadata alone cannot protect data. Active backup requires a separate security-reviewed and authorized scope.
+
+- **D15 — Behavioural windows:** monotonic session-relative 10/60-second hypothesis windows, bounded by stream/event caps; retain unknown classifications and signal capacity/late limitations.
+- **D16 — Risk and quality:** deterministic rate baseline and weighted rules share observations; score is not a probability, signals can be correlated, and monitoring/evidence quality is separate from risk.
+- **D17 — Incidents and comparisons:** persist bounded root/session incident groups under SQLite v2, with explicit lifecycle and no automatic closure; fixed synthetic held-out comparisons and separate real benign observations do not establish real-world performance.

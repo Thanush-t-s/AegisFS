@@ -12,3 +12,6 @@ Read-only fixture observation is allowed only inside caller-controlled disposabl
 ## Phase 1B monitoring restrictions
 
 Only explicitly registered, stable, caller-controlled disposable temporary roots are supported. Monitoring is observational and event paths are data; never use them to open, hash, copy, modify, delete or restore files. Registry matches do not verify canary content. Keep the database and its sidecars outside monitored roots. Health reports known application loss, not undetectable OS loss. Do not treat the observer as a preventive or production-grade control.
+
+
+Phase 2A detection treats paths as opaque metadata; it must not initiate file access from events. Canary and signature/entropy signals do not prove maliciousness. Monitoring degradation and missing observations remain visible independently of risk. An incident denotes potentially affected paths, not verified damage or process attribution.

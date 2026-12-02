@@ -30,3 +30,8 @@ An explicit `TrustedFixtureRoot` is required for filesystem analyzer calls and c
 `MonitorService` in `backend/app/core/monitoring.py` explicitly registers `TrustedFixtureRoot` instances with identifiers and uses `start()` / `stop()`; imports do not start a service. The caller must control each disposable temporary root and its full path for the entire session. Events provide root-relative metadata only; no event opens or mutates files. `status()` reports queue and lifecycle health, while `Database.list_events()` returns bounded pages. Canary matches are registry metadata observations, not verified content changes. A running observer does not guarantee complete coverage. Database files must be outside monitored roots.
 
 Automatic backup, recovery, unrestricted directories and production filesystem guarantees remain unsupported. See [architecture](docs/ARCHITECTURE.md) and [progress](docs/PROGRESS.md) for behavior and test evidence.
+
+
+## Experimental behavioural detection
+
+Phase 2A adds bounded, per-root/session event windows, an event-rate baseline, uncalibrated weighted rules and grouped incident metadata. These consume normalized observations rather than opening event paths. Scores are not malware probabilities and a signal or incident does not establish damage. Unknown monitoring loss and missing content evidence remain visible; an unavailable or stale detector is not a clean bill of health. See [architecture](docs/ARCHITECTURE.md) and [benchmark plan](docs/BENCHMARK_PLAN.md). No ML model is trained.

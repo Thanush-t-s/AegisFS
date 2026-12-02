@@ -14,3 +14,8 @@ Use reproducible, labelled synthetic threat-event traces and independently colle
 | Offline | repeat install/launch and core operations with network disconnected and record failures |
 
 Use repeated runs, explicit units, raw results and scripts when implemented. Targets are engineering goals, never measured results. No benchmark has been run.
+
+
+## Phase 2A controlled comparison
+
+`python -m backend.tests.evaluate_detection` compares the same predeclared data-only synthetic development and held-out sessions with fixed default configuration. It reports alerts per assessment and session, first alert elapsed from fixture onset, supporting event counts, evidence/quality, shared-engine processing latency, process CPU time, and peak Python-traced allocation. Timing is for one engine pass producing both results, not isolated detector costs; traced allocation is not process RSS. Labels describe fixture construction, not real attacks. `python -m backend.tests.evaluate_benign_windows` separately captures and replays a small benign disposable Windows session. These small nonrepresentative samples cannot establish population false-positive rates, detection accuracy or superiority. No threshold tuning on held-out fixtures was performed.

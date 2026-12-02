@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from backend.app.models import FileEvent, Incident, DetectionEvidence, CanaryRecord, BackupVersion, RecoveryVerification
 
 T = TypeVar("T", bound=BaseModel)
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SCHEMA = (
     "CREATE TABLE events (id TEXT PRIMARY KEY, observed_at TEXT NOT NULL, payload TEXT NOT NULL)",
     "CREATE TABLE evidence (id TEXT PRIMARY KEY, event_id TEXT REFERENCES events(id), payload TEXT NOT NULL)",
@@ -20,6 +20,8 @@ SCHEMA = (
     "CREATE INDEX idx_events_time ON events(observed_at)",
     "CREATE INDEX idx_incidents_time ON incidents(created_at)",
     "CREATE INDEX idx_recoveries_version ON recoveries(version_id)",
+    "CREATE TABLE behavioral_incidents (id TEXT PRIMARY KEY, root_id TEXT NOT NULL, session_id TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, payload TEXT NOT NULL)",
+    "CREATE INDEX idx_behavioral_incidents_group ON behavioral_incidents(root_id, session_id, status)",
 )
 
 class Database:
@@ -49,6 +51,10 @@ class Database:
             if version == 0:
                 for sql in SCHEMA:
                     con.execute(sql)
+                con.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            elif version == 1:
+                con.execute(SCHEMA[-2])
+                con.execute(SCHEMA[-1])
                 con.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             elif version != SCHEMA_VERSION:
                 raise RuntimeError("unsupported database schema")
@@ -99,6 +105,21 @@ class Database:
         with self.transaction() as c:
             c.execute("INSERT INTO incidents VALUES (?, ?, ?)", (str(value.incident_id), value.created_at.isoformat(), value.model_dump_json()))
             c.executemany("INSERT INTO incident_evidence VALUES (?, ?)", [(str(value.incident_id), str(eid)) for eid in value.evidence_ids])
+
+
+    def list_behavioral_incidents(self, *, limit: int = 100, offset: int = 0):
+        from backend.app.core.detection_integration import BehavioralIncident
+        if not 1 <= limit <= 1000 or offset < 0:
+            raise ValueError("invalid incident page")
+        with closing(sqlite3.connect(self.path, timeout=5)) as c:
+            rows = c.execute("SELECT payload FROM behavioral_incidents ORDER BY created_at, id LIMIT ? OFFSET ?", (limit, offset)).fetchall()
+        return [BehavioralIncident.model_validate_json(row[0]) for row in rows]
+
+    def get_behavioral_incident(self, incident_id: UUID):
+        from backend.app.core.detection_integration import BehavioralIncident
+        with closing(sqlite3.connect(self.path, timeout=5)) as c:
+            row = c.execute("SELECT payload FROM behavioral_incidents WHERE id=?", (str(incident_id),)).fetchone()
+        return BehavioralIncident.model_validate_json(row[0]) if row else None
 
     def insert_canary(self, value: CanaryRecord) -> None:
         with self.transaction() as c:

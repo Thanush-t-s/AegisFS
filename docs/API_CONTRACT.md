@@ -17,3 +17,8 @@ Internal model JSON uses `schema_version: 1` (integer), UUID identifiers, UTC-aw
 `FileEvent` adds optional `is_directory`; null denotes unknown. `MonitoringStatus` reports lifecycle, registered roots, received/accepted/persisted counts, known application queue drops, processing failures, queue capacity/depth, last observed/persisted timestamps and degradation reasons. Counters are session-process measurements; OS-level loss is unknown. `Database.list_events(limit, offset)` gives bounded, timestamp/ID-ordered pages, not a stable live cursor or guarantee of event ordering. This is a Python interface, not an implemented API or WebSocket.
 
 `MonitoringStatus.state` transitions from stopped to starting to running, or to failed on startup failure. Queue overflow or processing failure degrades a running monitor; shutdown moves through stopping to stopped, or failed on timeout/error. Reasons and counters are retained by the service instance across restarts. A failed or timed-out stop is not a guarantee that all underlying Watchdog threads have terminated.
+
+
+## Phase 2A internal contracts
+
+`Features` schema version 1, `BaselineAssessment`, and `Assessment` are Python data structures, not HTTP endpoints. Feature intervals are based on event observation time and session-relative monotonic elapsed time; assessment time is separately recorded. Results provide scores, severity, measured contributing values, event references, potential paths, quality, completeness and limitations. Monitoring unavailability and detection worker/queue failures must not be represented as a safe state. SQLite user_version 2 adds behavioral incident records; existing event JSON remains readable.

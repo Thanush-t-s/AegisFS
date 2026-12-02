@@ -84,3 +84,33 @@ Final full run: **64 passed, 0 failed, 1 skipped**, 93% statement coverage (799 
 Two independent Terra High reviewers inspected code and ran monitoring tests after fixes (**17 passed** each, including Windows integration). Findings resolved: mutable-root redirection, failure-state overwriting by late callbacks, and potentially unbounded caller wait in Watchdog stop. Stop now uses a tracked helper and reports timeout; the helper can remain alive if Watchdog never returns, and an exception during stop has no automatic recovery. One earlier concurrent full review run had **61 passed, 2 failed, 1 skipped** while changes were in progress: root mutation and a load-sensitive 10-second drain timeout. The root defect was fixed and a bounded 30-second test drain used; the final serial regression above passed. A prior in-progress focused review also had a failing shutdown test whose synchronization was corrected.
 
 Phase 2A may proceed only under the same controlled-disposable-root, observational restrictions. Do not use event paths to initiate filesystem operations; preserve explicit degraded/loss states and do not claim complete coverage. Active backup/recovery requires a separate authorized and reviewed scope.
+
+
+## Phase 2A — restricted behavioural detection
+
+**Verdict: PASS WITH RESTRICTED SCOPE.** Normalized observations feed bounded sliding windows, a rate baseline, uncalibrated weighted multi-signal rules, explanations and bounded persistent incident groups through a separate bounded worker. This remains an observational prototype limited to controlled disposable roots; no ML, file access from events, prevention, automatic backup or restore was introduced. Detection quality/completeness is distinct from risk; unknown upstream loss remains a limitation. A delayed event can create a historical incident before `latest()` marks the current assessment stale; direct consumers that omit a capture time measure freshness from offer time. Exact-spelling canary matching may miss case variants.
+
+Baseline before implementation: clean Git `7053d6e`, Python 3.12.10; `pip check` passed; **64 passed, 1 skipped, 93% coverage**. No dependencies were installed.
+
+Final commands from repository root (PowerShell):
+
+```powershell
+$python = "$env:LOCALAPPDATA\AegisFS\phase1a-venv\Scripts\python.exe"
+$env:COVERAGE_FILE = "$env:LOCALAPPDATA\AegisFS\phase2a-final.coverage"
+& $python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing -rs
+& $python -m backend.tests.evaluate_detection
+& $python -m backend.tests.evaluate_benign_windows
+& $python -m pip check
+git diff --check
+```
+
+Final regression: **86 passed, 0 failed, 1 skipped**, 93% statement coverage (1,244 statements, 85 missed). The skip is the existing Windows symlink test (error 1314, privilege not held). A real Windows live integration test sent benign file events through monitoring into detection and retained persistence; this is not a malware trial. Independent reviewers each ran focused tests and rechecked fixes; architecture's final focused run passed 39 tests including delayed-ingestion and Windows integration. Initial in-progress tests produced failures while interfaces were changing and exposed a dead-worker stale-state defect; this was fixed and the final full run passed.
+
+### Controlled evaluation (one execution; not real-world accuracy)
+Fixed defaults were used without tuning on held-out fixtures. The synthetic held-out set comprises two benign sessions (26 assessments per detector in total) and two constructed suspicious sessions (54 assessments per detector). Each detector produced **one alert in one of two benign sessions** (1/26 assessments) and alerted in **both constructed suspicious sessions**. Baseline alert assessments in the suspicious sessions were 11 and 5; multi-signal were 23 and 18. First alert elapsed from fixture onset was 2.09 and 3.80 seconds for baseline, versus 0.77 and 1.20 seconds for multi-signal. On alerts, supporting event counts ranged 20–30 and 20–24 for baseline, 8–30 and 7–24 for multi-signal. These tiny synthetic samples do not estimate real-world false-positive rates, ransomware recall or superiority. Rate, path spread and operation counts can be correlated.
+
+With `tracemalloc` enabled, the held-out **shared engine pass producing both detector results** measured per-session mean per-assessment wall time 387.08–919.25 microseconds, with individual maximum 1,489 microseconds. Session process CPU was 0–31.25 ms at the available timer resolution; peak Python-traced allocation was 8,250–28,495 bytes, not RSS. Offline trace monitoring quality was unavailable and evidence completeness partial; entropy/signature content was missing.
+
+A separate single benign Windows disposable session recorded create/modify/rename/delete, five persisted observations and five assessments per detector, with zero alerts, zero known monitoring drops and zero processing failures. Offline replay quality was unavailable and evidence partial. Mean/max shared-engine processing time was 200.78/266.8 microseconds without tracemalloc. Different instrumentation makes these timings non-comparable. This one session cannot establish an operational false-positive rate.
+
+Independent Terra High reviewers approved restricted progression after corrections for worker liveness and staleness, delayed-ingestion freshness, transactional incident grouping and out-of-order first-observed time, and explicit unknown deletion counts. They noted correlated signals, finite samples, exact-case canary limitations, unknown upstream loss and historical incidents from delayed data. Phase 2B requires a separately provenanced session-split dataset, frozen feature semantics, trusted artifacts and actual ML evaluation; none exists yet.
