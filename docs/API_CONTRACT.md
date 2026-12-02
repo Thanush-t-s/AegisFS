@@ -54,3 +54,7 @@ Success: `{schema_version: 1, data: ..., request_id: UUID}`. Error: `{schema_ver
 | WS `/ws/telemetry` | Authenticated exact-Origin initial snapshot then actual health, incident and degraded updates |
 
 WebSocket message: `{schema_version: 1, stream_id: UUID, sequence: integer, type, occurred_at: UTC, data}`. `initial_state` is followed by `health_update`, `incident_notification` or `degraded` where applicable. Bounded per-client queues discard oldest messages on overflow; sequence gaps and a dropped-message count indicate loss. Notifications are best effort; a sticky health gap is set when incident count exceeds the 1,000-record scan limit. Client should reconnect and fetch snapshots. Resource data includes backend-process RSS in bytes when available, connected clients, telemetry time and dropped message count; CPU telemetry is unavailable. A healthy HTTP response does not imply complete monitoring or file protection.
+
+## Phase 4A frontend use
+
+The Phase 4A frontend does not call these authenticated endpoints. Its disconnected transport returns unavailable resources, and narrow validation code covers inspected payload shapes without claiming all endpoints have complete generated schemas. The future supervisor and bridge must preserve capability authentication and exact WebSocket Origin, validate each received payload, and refresh state after sequence gaps. See [frontend integration plan](FRONTEND_INTEGRATION_PLAN.md).

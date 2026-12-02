@@ -38,3 +38,7 @@ Phase 3A recovery acceptance is blocked: two pre-implementation security reviews
 
 
 Phase 3A scope was expressly revised to accept the reviewed investigation subset, while the original active recovery verdict remains FAIL. Phase 3B is a local backend only. Frontend work must honor unavailable recovery, partial API typing, private capability bridging and telemetry loss semantics; no Restore control should imply an operation exists.
+
+## Phase 4A implementation scope
+
+The frontend implements the six observational screens, locally bundled visual assets, a disconnected transport and static export configuration. It does not implement an Electron host, privileged supervisor, live integration, response or recovery. Progression requires the independent review and verification evidence in [progress](PROGRESS.md); Phase 4B is the proposed narrowly privileged integration boundary in [integration plan](FRONTEND_INTEGRATION_PLAN.md).

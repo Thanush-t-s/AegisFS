@@ -58,3 +58,17 @@ Launcher command (requires the private supervisor pipe described above, an exist
 ```
 
 This command is not a standalone credential bootstrap: the supervisor must first send a cryptographically random capability as one line and keep stdin open; closing stdin shuts the server down. The capability is sent on API requests as `X-AegisFS-Capability`. See [API contract](docs/API_CONTRACT.md). Recovery, snapshots and automatic containment remain unsupported.
+
+## Phase 4A frontend
+
+The desktop-first frontend is in `frontend/`. It is a static-export-compatible Next.js application with six routes and a disconnected transport. It does not connect to the authenticated backend, and unavailable data is not interpreted as a zero-risk or healthy result. Backup, recovery, containment and process termination remain unsupported. See [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) and [integration plan](docs/FRONTEND_INTEGRATION_PLAN.md).
+
+With Node.js and npm installed, from PowerShell:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+For verification, run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and `npm run test:e2e`. Installation uses npm; locally bundled assets do not require a remote font or image service at runtime. The browser application cannot access the authenticated API until the separately scoped supervisor and bridge exist.

@@ -33,3 +33,9 @@
 
 - **D24 — Local API boundary:** capability over private supervisor pipe and header, loopback peer/Host, exact WS origin, no permissive browser CORS, bounded queues and inputs. Electron main-process proxy remains future work.
 - **D25 — Honest telemetry:** notifications are best effort, sticky gap over 1,000 incidents; stale results are historical; no recovery, containment or unproven model/benchmark data is invented.
+
+## Phase 4A frontend decisions
+
+The desktop application uses a static-export-compatible Next.js shell and pinned local dependencies, with Inter and Lucide assets bundled. Normal runtime uses an unavailable snapshot: no fixtures, credentials, direct browser API connection or placeholder telemetry are shipped as live data. The event chart summarizes only the supplied bounded page; benchmark records require explicit provenance. Report export and unsupported response/recovery functions are unavailable. The backend telemetry worker state is distinct from sequence-gap status; the latter is unavailable until a future bridge supplies it. Incident lists describe retrieved pages rather than claiming newest-first order.
+
+A future supervised transport is deliberately deferred to Phase 4B: the trusted host must generate and protect per-launch capability credentials, preserve exact Origin, validate payloads and surface sequence gaps. Browser CORS preflight remains unsupported. Dependencies come from npm and are pinned in the lockfile; npm install script approval was not bypassed. Existing Phase 3A/3B limits and the previously policy-blocked temporary directory remain unchanged.

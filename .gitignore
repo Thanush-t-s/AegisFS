@@ -41,3 +41,13 @@ vault/
 recovery-output/
 recovery-reports/
 reports/
+
+# Frontend dependencies, export and test artifacts
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+frontend/screenshots/

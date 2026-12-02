@@ -1,0 +1,7 @@
+# Frontend integration plan — Phase 4B proposal
+
+This is a plan, not implemented behavior. A narrowly privileged trusted desktop supervisor must generate a fresh cryptographically random capability for each launch, start the backend with protected inherited stdin, and manage its lifecycle. It must use the existing capability header and exact configured WebSocket Origin. The frontend must not embed or persist the capability, put it in URLs, weaken authentication, add permissive CORS, or expose generic privileged IPC.
+
+Define a minimal typed bridge exposing only authorized operations; validate all dynamic responses and telemetry payloads by type on the receiving side. The UI should consume validated bounded snapshots and communicate loading, unavailable, failed, degraded and stale states. Sequence gaps or dropped messages require visible degradation and a fresh validated snapshot; WebSocket delivery is best effort and cannot prove observation completeness. Handle lifecycle, failures, shutdown and capability isolation explicitly. Browser-only direct access is not available because CORS preflight and a trusted supervisor are absent.
+
+Phase 4B must independently review and test that boundary, including malformed payloads, origins, credential handling, reconnect and gaps. Report export requires a scoped read-only integration; backup, recovery, process termination and automatic containment remain unsupported. No claims about security or connectivity follow from this proposal alone.
