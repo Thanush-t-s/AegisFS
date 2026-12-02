@@ -6,7 +6,7 @@ Every gate requires documented design, automated tests appropriate to the phase,
 |---|---|---|---|
 | 0 | Brief | contracts, threat model, skills, plans | validate documents/skills, review architecture and security, report gaps |
 | 1A | 0 | versioned models, SQLite migrations, entropy/signature analyzers | schema round trips and invalid data, migration rollback/restart, bounded reads, empty/inaccessible/changing files; independent review |
-| 1B | 1A | monitor, normalization, queue, canary and backup foundation | benign operations in disposable roots, duplicate/overflow/degraded cases, restart, path and reparse escapes, interrupted writes; demonstrate best-effort coverage |
+| 1B | 1A-R | observational monitor, normalization, bounded queue, event-only canary evidence | benign Windows operations in disposable roots, overflow/degraded cases, database failures, lifecycle and shutdown; no claim of complete coverage |
 | 2A | 1B | windows, explainable multi-signal rules and incidents | labelled benign and synthetic traces, window boundaries, duplicates, missing features, evidence and false alerts; no accuracy claims beyond data |
 | 2B | 2A | reproducible Isolation Forest training/inference and evaluation | session split/leakage checks, seeded reruns, artifact compatibility, fallback, independent held-out comparisons and limitations |
 | 3A | 1B, 2A | process investigation, versioned verified recovery | PID reuse/unknown attribution, safe destinations, corrupt blobs, mismatch, interruption, no overwrite without consent; disposable fixtures only |
@@ -23,3 +23,6 @@ Final artifacts are objectives, not present. No phase may claim complete based o
 ## Phase 1A-R scope revision and Phase 1B gate
 
 Original Phase 1A required safe creation and inspection of disposable canaries. Restricted acceptance defers creation and supports observation only for explicitly controlled pre-existing fixtures; it does not imply the original requirement was met. The reason is an independently identified path-replacement race and the absence of a verified handle-relative Windows boundary. Phase 1B may implement observational monitoring only after reviewers accept the restricted foundation; event paths must not cause reads or mutations in uncontrolled trees. Any backup, restore or expanded directory support requires a separate design and tests for platform containment, races and failures before implementation.
+
+
+Phase 1B deliberately defers rolling backup, automatic copying and restoration. Backup metadata is not a backup or evidence of recoverability. A separately reviewed, explicitly authorized scope must establish safe containment, retention, atomicity and verified recovery before active backup work.

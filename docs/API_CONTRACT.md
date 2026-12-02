@@ -10,3 +10,10 @@ Authenticated /v1/telemetry WebSocket sends {schema_version, stream_id, sequence
 
 ## Phase 1A model clarification
 Internal model JSON uses `schema_version: 1` (integer), UUID identifiers, UTC-aware timestamps and explicit nulls for unavailable data. This version tags the model, not a deployed HTTP envelope; no API or WebSocket is implemented. Entropy of an empty sample is 0 with sample_size 0, distinct from unavailable. Threat scores are optional and require context when present. Identical event replays are idempotent and conflicting event IDs are rejected; other duplicate IDs produce integrity errors. No network idempotency behavior is defined yet.
+
+
+## Phase 1B internal consumer contract
+
+`FileEvent` adds optional `is_directory`; null denotes unknown. `MonitoringStatus` reports lifecycle, registered roots, received/accepted/persisted counts, known application queue drops, processing failures, queue capacity/depth, last observed/persisted timestamps and degradation reasons. Counters are session-process measurements; OS-level loss is unknown. `Database.list_events(limit, offset)` gives bounded, timestamp/ID-ordered pages, not a stable live cursor or guarantee of event ordering. This is a Python interface, not an implemented API or WebSocket.
+
+`MonitoringStatus.state` transitions from stopped to starting to running, or to failed on startup failure. Queue overflow or processing failure degrades a running monitor; shutdown moves through stopping to stopped, or failed on timeout/error. Reasons and counters are retained by the service instance across restarts. A failed or timed-out stop is not a guarantee that all underlying Watchdog threads have terminated.

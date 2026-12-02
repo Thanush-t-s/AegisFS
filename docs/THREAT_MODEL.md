@@ -17,3 +17,8 @@ Verify each mitigation in the relevant phase; none has been implemented or teste
 ## Restricted prototype boundary
 
 Trusted disposable roots are explicitly caller-controlled, including their parent path and leaves; this assumption is not verified by string normalization. User-selected directories and paths that another actor can replace are outside the supported read-only fixture threat model. Symlink, junction and reparse checks catch observed cases but cannot close check/use races. Metadata observation and bounded reads do not authorize creation, deletion, modification or restore. Same-user attackers, hard links to outside content, and concurrent adversarial replacement remain unsupported. Canary anomalies indicate evidence only. Before any broader operational access, verify an appropriate OS-supported containment mechanism rather than relying on lexical or pre-open checks.
+
+
+## Monitoring threat boundary
+
+The monitor accepts only registered disposable roots under the restricted fixture assumptions. The underlying Watchdog/OS stream may duplicate, coalesce or lose events; application queue overflow and processing failures are counted separately from unknown pre-delivery loss. Untrusted event paths must never authorize filesystem operations. Root replacement and reparse races by a hostile actor remain out of scope; checks are not atomic containment. Persistence contains relative names and requires appropriate local protection.

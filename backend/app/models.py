@@ -53,6 +53,7 @@ class FileEvent(Contract):
     relative_path: NonEmpty
     destination_path: NonEmpty | None = None
     attribution: ProcessAttribution | None = None
+    is_directory: bool | None = None
 
     @field_validator("relative_path", "destination_path")
     @classmethod
@@ -206,3 +207,19 @@ class TelemetryStatus(Contract):
     queue_loss: int | None = Field(default=None, ge=0)
     model_status: Literal["available", "unavailable", "unknown"] = "unknown"
     last_event_at: datetime | None = None
+
+
+class MonitoringStatus(Contract):
+    """Snapshot of application observations; OS-level loss is unknown."""
+    state: Literal["stopped", "starting", "running", "degraded", "stopping", "failed"]
+    registered_roots: int = Field(ge=0)
+    events_received: int = Field(ge=0)
+    events_accepted: int = Field(ge=0)
+    events_persisted: int = Field(ge=0)
+    dropped_events: int = Field(ge=0)
+    processing_failures: int = Field(ge=0)
+    queue_depth: int = Field(ge=0)
+    queue_capacity: int = Field(gt=0)
+    last_event_at: datetime | None = None
+    last_persisted_at: datetime | None = None
+    degraded_reasons: tuple[str, ...] = ()

@@ -14,3 +14,6 @@
 - **D11 â€” Canaries and sampling:** Canary file operations are deferred following a path-race review; only metadata registration and comparison are implemented. File samples are bounded but require caller-controlled stable paths; unavailable and changed observations are not interpreted as malware.
 
 - **D12 — Restricted fixture boundary:** Phase 1A-R uses an explicit read-only boundary for pre-existing controlled disposable fixtures. Registration is metadata-only; creation is unsupported. The original automatic-creation requirement is deferred because path checks cannot eliminate replacement races. Uncontrolled directories, adversarial access and active operations require a separately verified platform mechanism.
+
+- **D13 — Observational ingestion:** Watchdog 6.0.0 on controlled disposable roots, bounded application queue, single per-event SQLite writer, explicit health and loss accounting. OS notification loss cannot be derived from application counters. No event-triggered file operations.
+- **D14 — Backup deferral:** Phase 1B implements no automatic backup or restore; metadata alone cannot protect data. Active backup requires a separate security-reviewed and authorized scope.

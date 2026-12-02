@@ -4,3 +4,4 @@ pydantic==2.11.10
 pydantic-core==2.33.2
 typing-extensions==4.16.0
 typing-inspection==0.4.5
+watchdog==6.0.0

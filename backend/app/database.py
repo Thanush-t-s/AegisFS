@@ -63,6 +63,34 @@ class Database:
                 return
             c.execute("INSERT INTO events VALUES (?, ?, ?)", (str(value.event_id), value.observed_at.isoformat(), payload))
 
+    def list_events(self, *, limit: int = 100, offset: int = 0) -> list[FileEvent]:
+        """Return a bounded page of persisted observations, ordered by time and ID.
+
+        Concurrent inserts can shift offset pages; this is not a live stream or
+        a guarantee of original operating-system order.
+        """
+        if not 1 <= limit <= 1000 or offset < 0:
+            raise ValueError("invalid event page")
+        with closing(sqlite3.connect(self.path, timeout=5)) as c:
+            rows = c.execute(
+                "SELECT payload FROM events ORDER BY observed_at, id LIMIT ? OFFSET ?",
+                (limit, offset),
+            ).fetchall()
+        return [FileEvent.model_validate_json(row[0]) for row in rows]
+
+    def canaries_for_event(self, event: FileEvent) -> list[CanaryRecord]:
+        """Look up registry metadata only; event paths never authorize file access."""
+        paths = [event.relative_path]
+        if event.destination_path is not None:
+            paths.append(event.destination_path)
+        with closing(sqlite3.connect(self.path, timeout=5)) as c:
+            rows = c.execute(
+                "SELECT payload FROM canaries WHERE root_id = ? AND relative_path IN ("
+                + ",".join("?" for _ in paths) + ")",
+                (str(event.root_id), *paths),
+            ).fetchall()
+        return [CanaryRecord.model_validate_json(row[0]) for row in rows]
+
     def insert_evidence(self, value: DetectionEvidence) -> None:
         with self.transaction() as c:
             c.execute("INSERT INTO evidence VALUES (?, ?, ?)", (str(value.evidence_id), str(value.event_id) if value.event_id else None, value.model_dump_json()))

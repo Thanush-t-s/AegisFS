@@ -59,3 +59,28 @@ Result: **47 passed, 1 skipped, 0 failed**, 95% statement coverage (506 statemen
 Two independent Terra High reviewers executed the suite and reviewed the restricted boundary. Both approved observational Phase 1B work only within the documented prerequisites; neither approved adversarial paths or active operations. They identified a status ambiguity for a missing observation boundary; it was corrected to unavailable while mismatched registry or root ID remains rejected. The security reviewer independently rechecked the status correction and confirmed the finding resolved.
 
 **Phase 1A-R verdict: PASS WITH RESTRICTED SCOPE**. Observational Phase 1B may be developed only for explicitly controlled disposable roots, without letting event paths authorize file reads or mutations; monitoring must surface loss and failure. Active canary creation, backup and restore require a separately verified platform containment design.
+
+
+## Phase 1B — observational monitoring
+
+**Verdict: PASS WITH RESTRICTED SCOPE.** Monitoring is limited to explicitly registered, caller-controlled disposable roots. The Watchdog callback-to-consumer application queue is bounded and instrumented; Watchdog's separate upstream queue is unbounded, and events lost or coalesced before callbacks, including queued notifications at shutdown, are not counted. No end-to-end memory bound or complete filesystem coverage is claimed. Canary matching uses exact registered spelling, which can miss case variants on Windows. Canary event evidence does not verify file content. Automatic backup, copying and restore remain deferred; metadata is not a backup.
+
+Baseline before implementation: `git status --short --branch` was clean at `63a7cb8`; Python 3.12.10; `python -m pip check` reported no broken requirements; the full suite reported **47 passed, 1 skipped, 95% coverage**. Watchdog 6.0.0 was installed into the existing venv from `https://pypi.org/simple`, added to `requirements.txt`, and `pip show watchdog` confirmed version 6.0.0; `pip check` passed. No other dependencies were installed. Pinned versions are not hash-locked; vulnerability audit remains outstanding.
+
+Final commands, from repository root in PowerShell:
+
+```powershell
+$python = "$env:LOCALAPPDATA\AegisFS\phase1a-venv\Scripts\python.exe"
+$env:COVERAGE_FILE = "$env:LOCALAPPDATA\AegisFS\phase1b-final.coverage"
+& $python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing -rs
+& $python -m pytest backend/tests/test_monitoring_windows.py -p no:cacheprovider -q -s
+& $python -m pip check
+& $python -m pip show watchdog
+git diff --check
+```
+
+Final full run: **64 passed, 0 failed, 1 skipped**, 93% statement coverage (799 statements, 56 missed). The skip is the pre-existing Windows symlink test: Windows error 1314, privilege not held. The separate actual Windows integration test passed and observed persisted create (file and directory), modify (file), move (file), and delete (classification unknown) after harmless create/edit/copy/rename/delete and directory operations. It performed repeated start/stop and checked worker/observer references. Tests use disposable temp fixtures. A Windows deletion may be reported by Watchdog as a file even for a directory; normalized deletion classification is unknown. Coverage is not a security guarantee.
+
+Two independent Terra High reviewers inspected code and ran monitoring tests after fixes (**17 passed** each, including Windows integration). Findings resolved: mutable-root redirection, failure-state overwriting by late callbacks, and potentially unbounded caller wait in Watchdog stop. Stop now uses a tracked helper and reports timeout; the helper can remain alive if Watchdog never returns, and an exception during stop has no automatic recovery. One earlier concurrent full review run had **61 passed, 2 failed, 1 skipped** while changes were in progress: root mutation and a load-sensitive 10-second drain timeout. The root defect was fixed and a bounded 30-second test drain used; the final serial regression above passed. A prior in-progress focused review also had a failing shutdown test whose synchronization was corrected.
+
+Phase 2A may proceed only under the same controlled-disposable-root, observational restrictions. Do not use event paths to initiate filesystem operations; preserve explicit degraded/loss states and do not claim complete coverage. Active backup/recovery requires a separate authorized and reviewed scope.

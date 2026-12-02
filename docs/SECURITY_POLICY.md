@@ -7,3 +7,8 @@ Require authenticated loopback API and WebSockets, host/origin checks, restricte
 ## Restricted Phase 1A-R boundary
 
 Read-only fixture observation is allowed only inside caller-controlled disposable test roots with stable ancestors and leaves. Reject unsupported operations and paths that fail boundary checks. Path checks are not a security sandbox: no resistance to adversarial replacement, same-user tampering, blocking opens or user-selected uncontrolled trees is claimed. The registry does not authenticate metadata. File creation, deletion, backup and restore are unavailable. No event path may automatically authorize a filesystem operation. Phase 1B remains observational; active filesystem operations require a separately verified containment design.
+
+
+## Phase 1B monitoring restrictions
+
+Only explicitly registered, stable, caller-controlled disposable temporary roots are supported. Monitoring is observational and event paths are data; never use them to open, hash, copy, modify, delete or restore files. Registry matches do not verify canary content. Keep the database and its sidecars outside monitored roots. Health reports known application loss, not undetectable OS loss. Do not treat the observer as a preventive or production-grade control.

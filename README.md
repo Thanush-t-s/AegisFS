@@ -1,6 +1,6 @@
 # AegisFS
 
-AegisFS is a planned offline-first Windows desktop demonstration of observable file activity, explainable risk assessment and independently verifiable recovery. It is not an antivirus replacement or production security product. Phase 1A provides shared contracts, SQLite persistence and bounded file analyzers; no monitoring service, model, benchmark, executable or installer exists.
+AegisFS is a planned offline-first Windows desktop demonstration of observable file activity, explainable risk assessment and independently verifiable recovery. It is not an antivirus replacement or production security product. The backend includes a restricted observational monitoring and ingestion prototype, shared contracts, SQLite persistence and bounded fixture analyzers. No model, benchmark, executable or installer exists.
 
 Start with [PROJECT_SPEC.md](PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [build plan](docs/BUILD_PLAN.md), [security policy](docs/SECURITY_POLICY.md), and [progress](docs/PROGRESS.md). Future development should use Python 3.11+, Node.js and Windows, with pinned dependencies and a disposable test workspace. Build and installation commands will be documented only once implemented and verified. No remote service or credentials are required by the planned product.
 
@@ -23,3 +23,10 @@ Dependencies and transitives are version-pinned, but packages are not hash-locke
 ## Restricted filesystem prototype
 
 An explicit `TrustedFixtureRoot` is required for filesystem analyzer calls and canary observation; pure byte analyzers do not access disk. The caller must control the disposable root and its entire path, including ancestors and leaves, throughout each operation. The boundary validates paths and detects some identity changes; these checks cannot prove containment against races or prevent a blocking open. Monitoring, arbitrary user-selected roots, automatic canary creation, backup, and restore are not implemented. See [architecture](docs/ARCHITECTURE.md) and [security policy](docs/SECURITY_POLICY.md) for prerequisites.
+
+
+## Observational monitoring
+
+`MonitorService` in `backend/app/core/monitoring.py` explicitly registers `TrustedFixtureRoot` instances with identifiers and uses `start()` / `stop()`; imports do not start a service. The caller must control each disposable temporary root and its full path for the entire session. Events provide root-relative metadata only; no event opens or mutates files. `status()` reports queue and lifecycle health, while `Database.list_events()` returns bounded pages. Canary matches are registry metadata observations, not verified content changes. A running observer does not guarantee complete coverage. Database files must be outside monitored roots.
+
+Automatic backup, recovery, unrestricted directories and production filesystem guarantees remain unsupported. See [architecture](docs/ARCHITECTURE.md) and [progress](docs/PROGRESS.md) for behavior and test evidence.
