@@ -27,3 +27,8 @@ Internal model JSON uses `schema_version: 1` (integer), UUID identifiers, UTC-aw
 ## Phase 2B internal ML contract
 
 The ML vector schema v1 has a fixed named order documented in ML_MODEL_CARD.md. `MLAssessment` exposes model version, raw `score_samples`, threshold, anomaly/inlier or unavailable/failed state, feature values and missingness; the score is not a probability or causal explanation. Optional `DetectionConsumer` ML and experimental hybrid accessors are internal only. Rules remain operational default; absent/failed ML falls back to rules. No HTTP or WebSocket endpoint is implemented.
+
+
+## Phase 3A internal investigation and recovery contracts
+
+Investigation returns bounded structured local evidence and explicit missing observations; no HTTP endpoint exists. Historical detection or process values absent from persistence are unavailable, not reconstructed guesses. Capture, verification and recovery requests accept identifiers and explicit intent only, return unsupported, and do not access storage or persist a success. Caller assertions are not authenticated authorization. Backup metadata does not establish that a snapshot exists.

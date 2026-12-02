@@ -169,3 +169,36 @@ $dest = Join-Path $base ('phase2b-fresh-test-' + [guid]::NewGuid().ToString() + 
 ```
 
 The cited `evaluate_ml_fresh` invocation was run once successfully; because it creates `fresh_results.json` exclusively, rerunning it at the same directory will fail rather than overwrite. For a reproducible new evaluation use a new freeze output and genuinely fresh test sessions. Phase 3A requires separately reviewed safe process-investigation and recovery work; this phase does not provide backups or restore.
+
+
+## Phase 3A — investigation subset; recovery blocked
+
+**Verdict: FAIL for the requested Phase 3A recovery gate.** Two independent pre-implementation security design reviews found no existing verified Windows handle-relative containment, reparse and identity handling, atomic vault publication, or safe output mechanism required by the accepted architecture. The existing disposable fixture boundary is path-based and does not establish those guarantees. In accordance with the request's fail-closed instruction, snapshot capture, integrity verification and recovery are unsupported and perform no storage access. No snapshot, hash verification, recovery, recovery assurance report, recovery demonstration or recovery benchmark is claimed. Metadata schemas and legacy records do not establish that captured bytes exist. See RECOVERY_DESIGN.md and RECOVERY_LIMITATIONS.md. This is not a request to weaken the security gate.
+
+Independently implemented: bounded incident investigation and deterministic JSON serialization; existing incident data is reported with missing historical fields explicitly unavailable, observation bounds distinguished from retrievable events and potential paths distinguished from damage. New incidents can retain bounded actual rule/baseline context before optional inference; valid ML and rule-only hybrid context can be attached afterward without replacing a newer context. Enrichment is best effort: null can mean disabled, failure or concurrent update. Experimental hybrid results are not persisted. Process observation with psutil 6.1.1 returns PID, name, creation time and status without command line, environment or executable path; PID/creation time is not file-event attribution. Controlled subprocess and mocked denial/disappearance cases were tested. No process-control interface was added.
+
+Baseline: clean checkpoint `b131bcc`, Python 3.12.10, `pip check` passed, existing trusted local model loaded as `model_ready`; no retraining or frozen-threshold changes. Baseline regression: **99 passed, 2 skipped, 93% coverage**. Installed `psutil==6.1.1` from `https://pypi.org/simple` in the existing venv, added to runtime requirements; `pip check` passed. Dependencies are version-pinned, not hash-locked; vulnerability audit remains outstanding.
+
+Final verification commands (PowerShell, repository root):
+
+```powershell
+$python = "$env:LOCALAPPDATA\AegisFS\phase1a-venv\Scripts\python.exe"
+$env:COVERAGE_FILE = "$env:LOCALAPPDATA\AegisFS\phase3a-final.coverage"
+& $python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing -rs
+& $python -m backend.tests.benchmark_investigation
+& $python -m pip check
+git diff --check
+```
+
+Final regression: **108 passed, 0 failed, 2 skipped**, 93% statement coverage (1,767 statements, 119 missed). Both skips are pre-existing Windows symlink-creation privilege limitations; no security policy was changed. The suite includes actual Windows monitoring and a controlled subprocess; permission denial and process disappearance are also simulated. Independent architecture reviewer ran investigation/unsupported/detection tests (**20 passed**); independent security reviewer ran investigation/unsupported/ML/detection tests (**25 passed**) and verified the final report limitation fix (**6 passed**). These review results support only the implemented investigation and fail-closed subset, not recovery acceptance.
+
+The investigation-only report timing on Intel Core i7-10610U, eight logical processors, Windows 10.0.26200, with five synthetic event references and ten repetitions: mean **12.146 ms**, minimum **10.695 ms**, maximum **14.825 ms** (`perf_counter_ns`; temporary SQLite database). No recovery was performed and this is not a recovery benchmark.
+
+**Checkpoint:** no Phase 3A checkpoint should be created while the requested recovery gate fails. Current work remains uncommitted for review. Phase 3B recovery integration is not ready; any separately authorized read-only investigation API work must represent backup and recovery as unavailable. The extremely short Phase 2B benign ML evaluation remains a Phase 5 benchmarking priority.
+
+
+## Phase 3A restricted closure — authorized scope revision
+
+The user has explicitly authorized accepting the independently reviewed incident/process investigation subset and deferring active backup, recovery and automatic containment. **Restricted investigation subset: PASS. Original recovery verdict: FAIL and unchanged.** The earlier instruction to leave Phase 3A uncommitted is superseded only for this accepted subset. No snapshot, verification or recovery operation is enabled; metadata is not proof of recoverable content.
+
+Closure verification at b131bcc with the uncommitted subset: `pip check` passed; `python -m pytest backend/tests -p no:cacheprovider --cov=backend.app --cov-report=term-missing -rs` returned **108 passed, 2 skipped, 93% coverage**. Two skips remain Windows symlink privileges. Independent closure review of investigation and unsupported-recovery tests returned **9 passed**, with no process-control or active recovery functionality found. A checkpoint is authorized after Git content review.

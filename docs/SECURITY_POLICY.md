@@ -18,3 +18,6 @@ Phase 2A detection treats paths as opaque metadata; it must not initiate file ac
 
 
 Phase 2B loads only numerical JSON from an explicitly asserted trusted local directory; it never loads arbitrary pickle/joblib artifacts. The assertion is a trust boundary, not proof of origin. Bounds and hashes reduce malformed/corrupt input risk but do not authenticate artifacts or prevent same-user replacement, path races or poisoned training data. Never convert runtime observations into trusted training data automatically. Optional inference shares the bounded detector worker and can delay rule processing; loss must remain visible.
+
+
+Phase 3A investigation is observational and process attribution remains unavailable unless independently supported. Do not expose process command lines or environments. Active snapshot, integrity verification and recovery remain disabled pending the verified containment gate in RECOVERY_DESIGN.md. Opaque IDs and explicit caller assertions do not themselves establish authorization.

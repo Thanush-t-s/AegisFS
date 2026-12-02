@@ -14,6 +14,53 @@ from uuid import UUID, uuid4
 from pydantic import Field
 from backend.app.models import Contract
 from backend.app.core.hybrid import assess_hybrid
+from backend.app.core.detection import DetectionResult
+from backend.app.core.ml import MLAssessment
+
+
+class SignalContext(Contract):
+    name: str = Field(max_length=128)
+    value: float
+    threshold: float
+    contribution: float
+    description: str = Field(max_length=1024)
+
+
+class RuleContext(Contract):
+    assessed_at: datetime
+    score: float
+    severity: Literal['medium', 'high', 'critical']
+    config_version: str = Field(max_length=128)
+    contributions: tuple[SignalContext, ...] = Field(max_length=16)
+
+
+class BaselineContext(Contract):
+    assessed_at: datetime
+    alerted: bool
+    event_rate: float
+    threshold: float
+    config_version: str = Field(max_length=128)
+
+
+class MLContext(Contract):
+    state: str = Field(max_length=128)
+    score: float | None
+    threshold: float | None
+    model_version: str | None = Field(max_length=128)
+
+
+class HybridContext(Contract):
+    alerted: bool
+    strategy: str = Field(max_length=128)
+    quality: str = Field(max_length=128)
+    evidence_completeness: str = Field(max_length=128)
+
+
+class AssessmentContext(Contract):
+    rule: RuleContext
+    baseline: BaselineContext
+    isolation_forest: MLContext | None = None
+    hybrid: HybridContext | None = None
 
 
 class BehavioralIncident(Contract):
@@ -30,6 +77,8 @@ class BehavioralIncident(Contract):
     evidence_completeness: Literal['partial'] = 'partial'
     limitations: tuple[str, ...] = Field(default=(), max_length=64)
     references_truncated: bool = False
+    # Optional for backwards compatibility with incidents written before Phase 3A.
+    assessment_context: AssessmentContext | None = None
 
 
 class DetectionConsumer:
@@ -118,8 +167,24 @@ class DetectionConsumer:
                 continue
             try:
                 result = self.engine.consume(event, canary=canary, health=self._quality())
+                incident_id = context = None
                 if result.assessment.severity in ('medium', 'high', 'critical'):
-                    self._record(result.assessment)
+                    if isinstance(result, DetectionResult):
+                        # Context is bounded and records only the triggering rule and baseline.
+                        # Invalid optional context cannot suppress the original incident.
+                        try:
+                            a, b = result.assessment, result.baseline
+                            context = AssessmentContext(
+                                rule=RuleContext(assessed_at=a.assessed_at, score=a.score,
+                                    severity=a.severity, config_version=a.config_version,
+                                    contributions=tuple(SignalContext(name=s.name, value=s.value,
+                                        threshold=s.threshold, contribution=s.contribution,
+                                        description=s.description) for s in a.contributions)),
+                                baseline=BaselineContext(assessed_at=b.assessed_at, alerted=b.alerted,
+                                    event_rate=b.event_rate, threshold=b.threshold, config_version=b.config_version))
+                        except (ValueError, TypeError, AttributeError):
+                            context = None
+                    incident_id = self._record(result.assessment, context)
                 # Optional inference stays on this bounded worker, never the callback.
                 # Failures are isolated from rule processing and incident persistence.
                 ml = None
@@ -135,6 +200,33 @@ class DetectionConsumer:
                         ml_state = 'inference_failed'
                         with self._lock:
                             self._ml_failures += 1
+                if (incident_id is not None and context is not None and isinstance(ml, MLAssessment)
+                    and ml.state in ('anomaly_observed', 'inlier_observed')
+                    and isinstance(ml.score, (float, int)) and not isinstance(ml.score, bool)
+                    and isinstance(ml.threshold, (float, int)) and not isinstance(ml.threshold, bool)
+                    and isfinite(ml.score) and isfinite(ml.threshold)
+                    and (ml.score < ml.threshold) == (ml.state == 'anomaly_observed')):
+                    # Enrichment is optional, happens only after rule persistence,
+                    # and must not replace a newer concurrent assessment.
+                    try:
+                        ml_context = MLContext(state=ml.state, score=ml.score,
+                            threshold=ml.threshold, model_version=ml.model_version)
+                        hybrid = assess_hybrid(result, ml)
+                        enriched = context.model_copy(update={
+                            'isolation_forest': ml_context,
+                            'hybrid': HybridContext(alerted=hybrid.alerted, strategy=hybrid.strategy,
+                                quality=hybrid.quality, evidence_completeness=hybrid.evidence_completeness)})
+                        with self.db.transaction() as c:
+                            row = c.execute('SELECT payload FROM behavioral_incidents WHERE id=?', (str(incident_id),)).fetchone()
+                            if row:
+                                incident = BehavioralIncident.model_validate_json(row[0])
+                                if incident.assessment_context == context:
+                                    incident = incident.model_copy(update={'assessment_context': enriched})
+                                    c.execute('UPDATE behavioral_incidents SET payload=? WHERE id=?',
+                                              (incident.model_dump_json(), str(incident_id)))
+                    except Exception:
+                        # Original incident remains persisted with unenriched context.
+                        pass
                 with self._lock:
                     self._last = result
                     self._last_ml = ml
@@ -150,7 +242,7 @@ class DetectionConsumer:
             finally:
                 self._queue.task_done()
 
-    def _record(self, a):
+    def _record(self, a, context=None):
         # Transaction spans lookup and update, including across separate consumers.
         with self.db.transaction() as c:
             row = c.execute("SELECT payload FROM behavioral_incidents WHERE root_id=? AND session_id=? AND status IN ('open','investigating') ORDER BY created_at DESC LIMIT 1", (str(a.root_id), str(a.session_id))).fetchone()
@@ -167,7 +259,7 @@ class DetectionConsumer:
                 incident = BehavioralIncident(incident_id=uuid4(), root_id=a.root_id, session_id=a.session_id,
                     first_observed=first, latest_observed=a.ended_at, severity=a.severity,
                     event_ids=tuple(refs), affected_paths=tuple(a.affected_paths[:256]),
-                    quality=a.quality, limitations=tuple(a.limitations[:64]),
+                    quality=a.quality, limitations=tuple(a.limitations[:64]), assessment_context=context,
                     references_truncated=len(a.event_ids) > 256 or len(a.affected_paths) > 256 or len(a.limitations) > 64)
                 c.execute("INSERT INTO behavioral_incidents VALUES (?, ?, ?, ?, ?, ?)",
                     (str(incident.incident_id), str(incident.root_id), str(incident.session_id), incident.status, incident.first_observed.isoformat(), incident.model_dump_json()))
@@ -180,8 +272,10 @@ class DetectionConsumer:
                     'latest_observed': max(old.latest_observed, a.ended_at),
                     'severity': severity, 'event_ids': ids[:256], 'affected_paths': paths[:256],
                     'quality': max((old.quality, a.quality), key=('complete', 'degraded', 'unavailable').index), 'limitations': limitations[:64],
+                    'assessment_context': context,
                     'references_truncated': old.references_truncated or len(ids) > 256 or len(paths) > 256 or len(limitations) > 64})
                 c.execute("UPDATE behavioral_incidents SET created_at=?, payload=? WHERE id=?", (incident.first_observed.isoformat(), incident.model_dump_json(), str(incident.incident_id)))
+            return incident.incident_id
 
     def set_incident_status(self, incident_id, status):
         if status not in ('open', 'investigating', 'closed'):

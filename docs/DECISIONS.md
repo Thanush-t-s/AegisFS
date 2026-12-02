@@ -25,3 +25,8 @@
 - **D18 — ML data and artifacts:** session-separated, reviewed benign data; schema v1 fixed feature order, zero-plus-availability for missing evidence. Export bounded numerical JSON, no pickle loading; a trusted local directory is an explicit caller assumption and SHA-256 is not authenticity.
 - **D19 — Limited validation:** 32/64 candidates tie under a validation-minimum threshold with six sessions; no meaningful model ranking can be claimed. An AND hybrid was selected experimentally on circular and canary-confounded validation, and rules remain the operational default.
 - **D20 — Worker limitations:** optional bounded numerical inference shares detection worker, so slow inference can delay rule processing and produce visible queue loss; no automatic retraining or hard timeout.
+
+- **D21 — Recovery containment gate:** two independent pre-implementation design reviews found no existing verified Windows handle-relative mechanism for safe snapshot publication or recovery. Keep all active snapshot, integrity and restore operations unsupported rather than silently weakening the accepted threat model.
+- **D22 — Investigation and privacy:** inspect persisted incident evidence with explicit missing fields; psutil observations are read-only process metadata, not file-event attribution. No command line, environment or process-control interface.
+
+- **D23 — Authorized Phase 3A restricted closure:** accept the independently reviewed read-only investigation subset while preserving the original recovery FAIL. Active backup, verification, restore and automatic containment remain unsupported and deferred.

@@ -34,3 +34,10 @@ ml-datasets/
 phase2b-benign-*.json
 phase2b-fresh-test-*.json
 phase2b-freeze-*/
+
+# Local snapshot and report data (Phase 3A operations unsupported)
+snapshots/
+vault/
+recovery-output/
+recovery-reports/
+reports/

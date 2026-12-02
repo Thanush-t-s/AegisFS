@@ -40,3 +40,8 @@ Phase 2A adds bounded, per-root/session event windows, an event-rate baseline, u
 ## Experimental anomaly model
 
 Phase 2B adds an opt-in Isolation Forest and hybrid assessments. Rules remain the operational default. Generated datasets and models belong under `%LOCALAPPDATA%\AegisFS`, not in Git. The model is trained on very short controlled benign sessions and is not a ransomware detector or a probability of maliciousness. Use only caller-controlled trusted artifact directories; hashes do not authenticate origin. Slow inference shares the detection worker and can cause reported backlog/loss. See [model card](docs/ML_MODEL_CARD.md) and [progress](docs/PROGRESS.md).
+
+
+## Phase 3A investigation
+
+Incident and process investigation are observational. Process presence is not file-operation attribution; existing incidents may lack assessment details that were never persisted. Active snapshots, integrity checks and recovery remain unsupported because the required verified Windows filesystem containment is not available. Backup metadata alone does not protect files or prove recovery. See [recovery design](docs/RECOVERY_DESIGN.md) and [limitations](docs/RECOVERY_LIMITATIONS.md).

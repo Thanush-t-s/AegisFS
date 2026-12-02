@@ -28,3 +28,6 @@ Detection adds risks of missed or duplicated notifications, correlated benign bu
 
 
 ML adds training-data contamination, untrusted model replacement, schema drift, false anomalies, missing-data bias and inference backlog. Only explicitly trusted local artifacts and reviewed benign session manifests are eligible. Hashes are not authenticity, data provenance is not a defense against same-user tampering, and no adversarial ML robustness is claimed. Model anomalies cannot authorize containment or file actions.
+
+
+Phase 3A design reviews identified unresolved active-operation risks: path replacement after checks, hard links, reparse points, unsafe vault/output publication and inadvertent overwrite. No verified handle-relative Windows containment exists in the current implementation. Capture, verification and recovery remain unsupported rather than assuming a disposable path is a security boundary. Process metadata cannot establish file-event causation.

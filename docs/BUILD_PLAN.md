@@ -32,3 +32,6 @@ Phase 2A evaluates fixed data-only synthetic sessions and separately collected b
 
 
 Phase 2B uses a small real benign disposable-session dataset and a separately collected fresh benign test set; it does not establish production or malware performance. Supervised Random Forest remains deferred until representative, independently labeled data and an independent test exist. Phase 3A remains subject to its own approved scope and containment/recovery safety prerequisites.
+
+
+Phase 3A recovery acceptance is blocked: two pre-implementation security reviews found no existing verified handle-relative Windows containment and safe publication mechanism. Investigation and fail-closed contracts can be developed independently, but metadata is not a snapshot. Do not mark active backup, integrity verification, recovery demonstration or recovery benchmark complete without a separately reviewed design and real tests.
