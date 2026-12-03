@@ -26,7 +26,7 @@ from backend.app.core.monitoring import MonitorService
 from backend.app.database import Database
 from backend.app.models import FileEvent, Operation
 
-VERSION = '0.3.0'
+VERSION = '0.4.0'
 MAX_BODY = 4096
 
 

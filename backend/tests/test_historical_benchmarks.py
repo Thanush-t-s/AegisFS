@@ -154,3 +154,27 @@ def test_benign_and_synthetic_latency_have_distinct_labels(tmp_path):
     records = history._phase5_summary(path)
     assert any(r['name'] == 'Mean time to first benign alert' and r['value'] == 1.23456 for r in records)
     assert any(r['name'] == 'Mean first-alert latency for detected sessions' and r['value'] == 1.23456 for r in records)
+
+
+def test_frozen_reader_pins_phase5_and_never_falls_back_to_local_data(tmp_path, monkeypatch):
+    import shutil
+    import sys
+    backend = tmp_path / 'bundle' / 'backend'
+    release = tmp_path / 'bundle' / 'release-data'
+    backend.mkdir(parents=True)
+    release.mkdir()
+    source = __import__('pathlib').Path(__file__).resolve().parents[2] / 'benchmarks' / 'phase5' / 'results.json'
+    target = release / 'phase5-results.json'
+    shutil.copyfile(source, target)
+    monkeypatch.setattr(sys, 'frozen', True, raising=False)
+    monkeypatch.setattr(sys, 'executable', str(backend / 'AegisFS-backend.exe'))
+    monkeypatch.setattr(history, '_original_historical_benchmarks', lambda: {'schema_version': 1, 'availability': 'unavailable', 'results': [], 'reason': 'unavailable'})
+    monkeypatch.delenv('LOCALAPPDATA', raising=False)
+    result = history.historical_benchmarks()
+    assert result['availability'] == 'current_and_historical'
+    assert any('Phase 5' in r['provenance'] for r in result['results'])
+    target.write_text('{}', encoding='utf-8')
+    assert history.historical_benchmarks()['availability'] == 'historical'
+    assert all('Phase 2A' in r['provenance'] for r in history.historical_benchmarks()['results'])
+    target.unlink()
+    assert history.historical_benchmarks()['availability'] == 'historical'

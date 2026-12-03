@@ -9,7 +9,7 @@ const { TelemetryTracker } = require('./telemetry.cjs');
 
 protocol.registerSchemesAsPrivileged([{scheme:'app', privileges:{standard:true, secure:true, supportFetchAPI:true}}]);
 const project = path.resolve(__dirname, '..');
-const assets = path.join(project, 'frontend', 'out');
+const assets = app.isPackaged ? path.join(process.resourcesPath, 'frontend') : path.join(project, 'frontend', 'out');
 let win, supervisor, socket, timer, generation = 0, retry = 0, quitting = false;
 let connectionState = 'connecting';
 const tracker = new TelemetryTracker();
@@ -88,7 +88,8 @@ app.whenReady().then(async () => {
   win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault(); });
   registerHandlers();
   const python = path.join(process.env.LOCALAPPDATA || '', 'AegisFS', 'phase1a-venv', 'Scripts', 'python.exe');
-  supervisor = new Supervisor({root:project, database:path.join(app.getPath('userData'),'aegisfs.sqlite3'), python, onExit:() => { roots.clear(); if (socket) socket.terminate(); state('disconnected'); }});
+  const packaged = app.isPackaged ? {executable:path.join(process.resourcesPath, 'backend', 'AegisFS-backend.exe'), modelDirectory:path.join(process.resourcesPath, 'model')} : null;
+  supervisor = new Supervisor({root:project, database:path.join(app.getPath('userData'),'aegisfs.sqlite3'), python, packaged, onExit:() => { roots.clear(); if (socket) socket.terminate(); state('disconnected'); }});
   await win.loadURL(`${ORIGIN}/`);
   supervisor.start().then(connect).catch(() => state('disconnected'));
 });

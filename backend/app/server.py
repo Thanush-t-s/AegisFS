@@ -96,6 +96,9 @@ def secure_identity_directory():
     if not base:
         raise RuntimeError('Identity parent unavailable')
     parent = Path(base) / 'AegisFS'
+    if not parent.exists():
+        verify_identity_parent(Path(base))
+        parent.mkdir(exist_ok=True)
     verify_identity_parent(parent)
     directory = parent / ('aegisfs-identity-' + secrets.token_hex(16))
     win32file.CreateDirectory(str(directory), attributes)

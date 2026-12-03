@@ -50,3 +50,7 @@ The final integration uses the existing model and recorded historical benchmarks
 ## Phase 5 evaluation scope
 
 The frozen detector comparison, controlled collection, performance measurements and benchmark display are documented in [progress](PROGRESS.md). Acceptance is restricted to the recorded evidence and does not authorize a future phase, retraining, response, recovery, or deployment.
+
+## Phase 6 directory packaging
+
+The Windows x64 directory build and restricted development-machine acceptance are recorded in [release verification](RELEASE_VERIFICATION.md) and [progress](PROGRESS.md). Clean-machine and independently isolated offline execution remain pending. The unsigned build is not an installer or release certification; installer lifecycle and updates remain later gates.

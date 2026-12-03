@@ -90,3 +90,7 @@ The Electron supervisor uses a per-launch public certificate announced through t
 ## Phase 5 benchmark integration
 
 A bounded local reader validates the frozen Phase 5 aggregate and pre-score provenance before exposing numeric historical records through the authenticated benchmark endpoint. The desktop filters and paginates these aggregates; missing or invalid local artifacts remain unavailable. The result reader does not load the private benign event dataset or arbitrary model artifacts. See [methodology](BENCHMARK_METHODOLOGY.md).
+
+## Phase 6 packaged resource boundary
+
+In packaged mode, Electron selects fixed frontend, backend and reviewed model resources beneath its own resources directory; the frozen backend reads fixed release benchmark records. Neither the renderer nor a failed packaged executable selects development Python or an alternate model. The capability and per-launch pinned TLS identity retain the supervised pipe boundary. User data and the temporary controlled monitored root remain separate from bundled resources. This does not resist a same-user attacker modifying the bundle. See [packaging contract](PHASE6_PACKAGING_CONTRACT.md).

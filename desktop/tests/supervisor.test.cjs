@@ -184,3 +184,12 @@ test('owned port conflict prevents backend startup', {timeout:15000}, async () =
     assert.notEqual(code,0);
   } finally { await new Promise(resolve => listener.close(resolve)); cleanupTestDirectory(tmp); }
 });
+
+test('packaged mode does not fall back to development Python when backend is missing', {timeout:20000}, async () => {
+  const python = path.join(process.env.LOCALAPPDATA, 'AegisFS', 'phase1a-venv', 'Scripts', 'python.exe');
+  const supervisor = new Supervisor({root:path.resolve(__dirname,'../..'), database:path.join(os.tmpdir(),'unused-aegisfs-packaged.sqlite3'), python,
+    packaged:{executable:path.join(os.tmpdir(),'nonexistent-aegisfs-backend.exe'), modelDirectory:path.join(os.tmpdir(),'nonexistent-model')}});
+  await assert.rejects(supervisor.start());
+  assert.equal(supervisor.ready, false);
+  assert.equal(supervisor.secret, null);
+});

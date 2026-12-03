@@ -12,8 +12,8 @@ function envelope(value) {
   return value;
 }
 class Supervisor {
-  constructor({root, database, python, onExit = () => {}, shutdownGraceMs = 6500, killWaitMs = 1000}) {
-    this.root = root; this.database = database; this.python = python; this.onExit = onExit;
+  constructor({root, database, python, packaged = null, onExit = () => {}, shutdownGraceMs = 6500, killWaitMs = 1000}) {
+    this.root = root; this.database = database; this.python = python; this.packaged = packaged; this.onExit = onExit;
     this.child = null; this.secret = null; this.port = null; this.certificate = null; this.stopping = false; this.ready = false;
     this.diagnosticBytes = 0;
     this.shutdownGraceMs = shutdownGraceMs; this.killWaitMs = killWaitMs;
@@ -22,9 +22,10 @@ class Supervisor {
   async start() {
     if (this.stopping || this.child) throw Error('Backend lifecycle unavailable');
     this.secret = crypto.randomBytes(32).toString('base64url');
-    const args = ['-m', 'backend.app.server', '--database', this.database, '--port', '0', '--announce-port', '--supervisor-tls', '--origin', ORIGIN];
-    if (process.env.LOCALAPPDATA) args.push('--model-directory', path.join(process.env.LOCALAPPDATA, 'AegisFS', 'phase2b-freeze-f8e4b635-7347-4515-82c9-110fad0d2a77'));
-    const child = spawn(this.python, args, {cwd:this.root, shell:false, stdio:['pipe','pipe','pipe'], windowsHide:true});
+    const args = [...(this.packaged ? [] : ['-m', 'backend.app.server']), '--database', this.database, '--port', '0', '--announce-port', '--supervisor-tls', '--origin', ORIGIN];
+    if (this.packaged) args.push('--model-directory', this.packaged.modelDirectory);
+    else if (process.env.LOCALAPPDATA) args.push('--model-directory', path.join(process.env.LOCALAPPDATA, 'AegisFS', 'phase2b-freeze-f8e4b635-7347-4515-82c9-110fad0d2a77'));
+    const child = spawn(this.packaged ? this.packaged.executable : this.python, args, {cwd:this.packaged ? path.dirname(this.packaged.executable) : this.root, shell:false, stdio:['pipe','pipe','pipe'], windowsHide:true});
     this.child = child;
     let exited = false, announced = '', badAnnouncement = false;
     child.stdout.on('data', data => {

@@ -1,0 +1,1 @@
+On 300 repeated synthetic calls per mode with `tracemalloc` enabled, this execution measured mean/p95/p99 microseconds: rule processing 864.96/1593.2/1895.5; IF-only with precomputed vector 324.64/435.4/505.0; hybrid including rules, vectorization, IF and fusion 1395.81/1758.5/1947.8.

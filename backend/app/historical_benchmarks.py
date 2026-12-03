@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import sys
 from pathlib import Path
 
 FREEZE = 'phase2b-freeze-f8e4b635-7347-4515-82c9-110fad0d2a77'
@@ -85,6 +86,14 @@ def _summary(directory, digests, progress_path=None):
 
 def historical_benchmarks():
     try:
+        if getattr(sys, 'frozen', False):
+            release = Path(sys.executable).resolve().parent.parent / 'release-data'
+            timing = release / 'timings.md'
+            with timing.open('rb') as source:
+                raw = source.read(4097)
+            if len(raw) > 4096 or hashlib.sha256(raw).hexdigest() != '1516003d308bd7bd6f3e8479c655e5174abe743c07ecf7117ffdc7f4a1dcc898':
+                raise ValueError('Timing record integrity mismatch')
+            return _summary(release / 'phase2b', DIGESTS, timing)
         base = os.environ.get('LOCALAPPDATA')
         if not base:
             raise ValueError('local data directory unavailable')
@@ -222,17 +231,36 @@ _original_historical_benchmarks = historical_benchmarks
 
 def historical_benchmarks():
     historical = _original_historical_benchmarks()
+    if getattr(sys, 'frozen', False):
+        source = ('Phase 2A constructed metadata evaluation; two benign and two suspicious sessions; not malware')
+        for scope in ('Event-rate baseline', 'Multi-signal rules'):
+            historical['results'].extend([
+                dict(name='Synthetic benign sessions with alerts', value=1, unit='of 2 sessions', scope=scope, provenance=source),
+                dict(name='Synthetic suspicious sessions detected', value=2, unit='of 2 sessions', scope=scope, provenance=source),
+            ])
+        if historical['results'] and historical['availability'] == 'unavailable':
+            historical.update(availability='historical', reason=None)
     try:
         base = os.environ.get('LOCALAPPDATA')
-        if not base:
+        if not base and not getattr(sys, 'frozen', False):
             raise ValueError('local data directory unavailable')
-        current = _phase5_summary(Path(base) / 'AegisFS' / 'phase5-results.json')
+        result_path = (Path(sys.executable).resolve().parent.parent / 'release-data' / 'phase5-results.json'
+                       if getattr(sys, 'frozen', False) else Path(base) / 'AegisFS' / 'phase5-results.json')
+        if getattr(sys, 'frozen', False):
+            with result_path.open('rb') as source:
+                raw = source.read(1048577)
+            if len(raw) > 1048576 or hashlib.sha256(raw).hexdigest() != 'a033127d0b2f7711e132c4d2542c5582729676235f0d9fa8484aeef6203c957e':
+                raise ValueError('Phase 5 record integrity mismatch')
+        current = _phase5_summary(result_path)
     except (OSError, ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError, OverflowError):
         current = []
     try:
         if not base:
             raise ValueError('local data directory unavailable')
-        runtime = _phase5_runtime_summary(Path(base) / 'AegisFS' / 'phase5-runtime-summary.json')
+        if getattr(sys, 'frozen', False):
+            raise ValueError('No release-pinned runtime summary')
+        runtime_path = Path(base) / 'AegisFS' / 'phase5-runtime-summary.json'
+        runtime = _phase5_runtime_summary(runtime_path)
     except (OSError, ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError, OverflowError):
         runtime = []
     current.extend(runtime)

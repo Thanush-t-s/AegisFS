@@ -1,8 +1,8 @@
 # AegisFS
 
-AegisFS is a planned offline-first Windows desktop demonstration of observable file activity, explainable risk assessment and independently verifiable recovery. It is not an antivirus replacement or production security product. The backend includes a restricted observational monitoring and ingestion prototype, shared contracts, SQLite persistence and bounded fixture analyzers. An experimental locally trained anomaly model and evaluation tooling are available; no executable or installer exists.
+AegisFS is an offline-first Windows research prototype for observing disposable filesystem activity and explaining experimental detection signals. It is not an antivirus replacement or production security product. An unsigned Windows x64 directory build has been tested on the development machine; active recovery, backup and containment remain unsupported. See the [packaging guide](docs/PACKAGING_GUIDE.md) and [release verification](docs/RELEASE_VERIFICATION.md).
 
-Start with [PROJECT_SPEC.md](PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [build plan](docs/BUILD_PLAN.md), [security policy](docs/SECURITY_POLICY.md), and [progress](docs/PROGRESS.md). Future development should use Python 3.11+, Node.js and Windows, with pinned dependencies and a disposable test workspace. Build and installation commands will be documented only once implemented and verified. No remote service or credentials are required by the planned product.
+Start with [PROJECT_SPEC.md](PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [build plan](docs/BUILD_PLAN.md), [security policy](docs/SECURITY_POLICY.md), and [progress](docs/PROGRESS.md). Development uses Python 3.12, Node.js and Windows, with pinned dependencies and a disposable test workspace. No remote service is required by the local prototype. The directory build is not an installer or a production release.
 
 ## Phase 1A development setup (Windows PowerShell)
 

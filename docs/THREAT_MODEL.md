@@ -38,3 +38,7 @@ Phase 3B introduces risks from loopback callers, browser origins, DNS rebinding,
 ## Phase 4B local identity residuals
 
 A replacement listener can otherwise capture a bearer capability. The supervised client now pins a per-launch TLS certificate delivered through its owned child pipe; failure prevents capability transmission. Its private key is written under a verified restricted Windows ACL, but ancestry checks are path-based and a crash may leave protected key material. Same-user/admin compromise and arbitrary modification of trusted local artifacts are not excluded. Certificate pinning and artifact hashes do not prove model provenance.
+
+## Phase 6 bundled resources
+
+Release binaries, frontend, numerical model and sanitized benchmark summaries are bundled separately from user data. A modified same-user-accessible bundle or compromised build tool can change them; local checksums are not signatures. Missing backend fails startup, and missing/corrupt model leaves rules operational. Packaging does not remove the existing same-user, ACL ancestry race, event-loss or CSP limitations. Offline and clean-machine claims require separate tests.

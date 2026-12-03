@@ -34,3 +34,7 @@ The final Phase 4B restricted development-runtime gate passed with the limitatio
 ## Phase 5 benchmark display
 
 The authenticated desktop Benchmark Laboratory presents bounded, provenance-labeled Phase 5 aggregates and earlier historical records, with dataset filtering and pagination. Numeric display is rounded to three decimals; the underlying values are retained. Local result and runtime summary files may be absent, in which case the corresponding records are unavailable. See [benchmark results](BENCHMARK_RESULTS.md) and [performance report](PERFORMANCE_REPORT.md); the latter is observational and does not claim an optimization.
+
+## Phase 6 directory runtime
+
+The packaged x64 executable starts the frozen backend from fixed bundled resources; it does not use development Python or a Next.js server. The database remains under the Electron user-data directory, TLS material under the protected local AegisFS parent, and disposable monitored roots under the OS user temporary directory. The original model is bundled and validated; missing or corrupt model reports rules-only fallback. The internal build is unsigned. Exact build and verification evidence is in [packaging guide](PACKAGING_GUIDE.md) and [release verification](RELEASE_VERIFICATION.md).
