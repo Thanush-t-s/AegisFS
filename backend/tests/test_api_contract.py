@@ -56,10 +56,11 @@ def test_historical_benchmarks_are_authenticated_and_bounded(api):
     assert client.get('/api/v1/benchmarks').status_code == 401
     data = client.get('/api/v1/benchmarks', headers=headers(token)).json()['data']
     assert data['schema_version'] == 1
-    assert data['availability'] in ('historical', 'unavailable')
-    assert len(data['results']) <= 32
+    assert data['availability'] in ('historical', 'unavailable', 'current', 'current_and_historical')
+    assert len(data['results']) <= 512
     assert all(record['provenance'] and record['value'] >= 0 for record in data['results'])
-    assert not any('hour' in record['unit'] for record in data['results'])
+    assert all('Phase 5' in record['provenance'] for record in data['results']
+               if record['unit'] == 'episodes/hour')
 
 
 def test_monitoring_rejects_unconfigured_root_and_paths(api):

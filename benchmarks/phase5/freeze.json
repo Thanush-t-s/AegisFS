@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "frozen_at_utc": "2026-12-03T15:00:59.898122+00:00",
+  "base_commit": "f243707",
+  "detection": {
+    "short_seconds": 10.0,
+    "long_seconds": 60.0,
+    "max_streams": 128,
+    "max_events_per_stream": 2048,
+    "baseline_rate": 2.0,
+    "rate_threshold": 2.0,
+    "paths_threshold": 10,
+    "change_threshold": 5,
+    "entropy_threshold": 7.5,
+    "medium_threshold": 0.35,
+    "high_threshold": 0.65,
+    "critical_threshold": 0.85,
+    "weights": [
+      [
+        "rate",
+        0.2
+      ],
+      [
+        "spread",
+        0.2
+      ],
+      [
+        "delete_move",
+        0.2
+      ],
+      [
+        "canary",
+        0.3
+      ],
+      [
+        "entropy",
+        0.15
+      ],
+      [
+        "signature",
+        0.15
+      ]
+    ],
+    "version": "rules-1"
+  },
+  "model": {
+    "model_id": "e73bccd3-cee0-4de9-adf1-c9330eaa2a52",
+    "payload_sha256": "a15dd5cdefcd9692b28b75273bfce011c1a67ccb53553239ef46a241db60f072",
+    "version": "iforest-json-1",
+    "feature_names": [
+      "event_rate",
+      "create_count",
+      "modify_count",
+      "delete_count",
+      "move_count",
+      "unique_paths",
+      "directory_proportion",
+      "unknown_proportion",
+      "duration_seconds",
+      "canary_events",
+      "canary_available",
+      "mean_entropy",
+      "entropy_available",
+      "signature_mismatches",
+      "signature_available"
+    ],
+    "threshold": -0.6546193187585628,
+    "trees": 32,
+    "seed": 42
+  },
+  "operational_default": "rule_only",
+  "experimental_hybrid": "rule_and_anomaly",
+  "monitoring": {
+    "root": "application-managed owned disposable only",
+    "watchdog_queue_capacity": 1024,
+    "detection_queue_capacity": 1024,
+    "upstream_loss": "unknown"
+  },
+  "evaluation": {
+    "unit": "independent session",
+    "eligibility": "known queue drops and processing failures zero; report excluded sessions, unknown upstream loss remains",
+    "alert_episode": "consecutive alerted assessments separated by no more than 60 seconds; reset per detector and session",
+    "duration": "non-overlapping monotonic elapsed observation time",
+    "latency": "onset to first alert among detected sessions only",
+    "uncertainty": "Wilson intervals for session proportions",
+    "synthetic": "inert metadata; separate canary and no-canary cohorts; freeze and independent review before scoring",
+    "tuning": "no tuning on final held-out data"
+  }
+}

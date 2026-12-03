@@ -75,9 +75,17 @@ async function main() {
       await expect(page.getByRole('heading', {name:label, exact:true})).toBeVisible();
       if (slug === 'benchmarks') {
         const benchmark = await page.evaluate(async () => (await window.aegisFS.getBenchmarks()).data);
-        assert.equal(benchmark.availability, 'historical', 'Historical benchmark record unavailable');
+        assert.ok(['historical', 'current_and_historical'].includes(benchmark.availability), 'Historical benchmark record unavailable');
+        if (process.env.AEGISFS_EXPECT_PHASE5 === '1') {
+          assert.equal(benchmark.availability, 'current_and_historical', 'Phase 5 benchmark record unavailable');
+          assert.ok(benchmark.results.some(r => r.provenance.startsWith('Phase 5 real benign Windows workloads')));
+          await expect(page.getByRole('cell', {name:'Benign sessions collected'})).toBeVisible({timeout:20000});
+        }
         assert.ok(benchmark.results.length > 0, 'Historical benchmark record empty');
+        const historicalSource = benchmark.results.find(r => r.name === 'Benign sessions containing alerts').provenance;
+        await page.getByLabel('Filter benchmark dataset').selectOption(historicalSource);
         await expect(page.getByRole('cell', {name:'Benign sessions containing alerts'}).first()).toBeVisible({timeout:20000});
+        await page.getByLabel('Filter benchmark dataset').selectOption('');
         await expect(page.getByText('The threshold forced zero validation alerts.', {exact:false})).toBeVisible();
         await expect(page.getByText('Six fresh benign Windows sessions', {exact:false})).toBeVisible();
         // The chart animates on first render; capture only after it settles.

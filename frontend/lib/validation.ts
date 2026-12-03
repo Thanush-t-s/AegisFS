@@ -99,7 +99,7 @@ export function parseDiagnostics(value: unknown): Diagnostics {
     websocket_messages_dropped: nullable(resources.websocket_messages_dropped, integer) };
 }
 
-/** Accept only bounded, versioned historical summaries or an unavailable response. */
+/** Accept only bounded, versioned benchmark summaries or an unavailable response. */
 export function parseBenchmarks(value: unknown): Benchmarks {
   const o = object(value);
   if (o.availability === "unavailable") {
@@ -107,12 +107,12 @@ export function parseBenchmarks(value: unknown): Benchmarks {
     return {availability: "unavailable", results: [], reason: nullable(o.reason, string)};
   }
   version(o.schema_version);
-  if (o.availability !== "historical" || !Array.isArray(o.results) || o.results.length === 0 || o.results.length > 32 || o.reason !== null) fail();
+  if (!(["historical", "current", "current_and_historical"].includes(String(o.availability))) || !Array.isArray(o.results) || o.results.length === 0 || o.results.length > 512 || o.reason !== null) fail();
   const results = (o.results as unknown[]).map(value => {
     const r = object(value); const n = finite(r.value); if (n < 0) fail();
     return {name: string(r.name), value: n, unit: string(r.unit), scope: string(r.scope), provenance: string(r.provenance)};
   });
-  return {availability: "historical", results, reason: null};
+  return {availability: string(o.availability), results, reason: null};
 }
 
 export interface TelemetryFrame {

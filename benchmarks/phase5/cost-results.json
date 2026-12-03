@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "input": "completed real benign collection and reviewed inert synthetic metadata",
+  "provenance": {
+    "benign_sha256": "75471fe44ae4c1e4320b7b0b7f5924d141d9a037a9f2f3accb792b6ff94caa72",
+    "synthetic_sha256": "1317db7d9526ac05f32c881283b756644288d6e4b3dd533618204bde0553a7a8",
+    "review_sha256": "3ee9e17361ab89e2619f446e1ed09e69cdb67e10e5051a9ae624b97c0d419710",
+    "benign_summary": {
+      "completed_sessions": 30,
+      "eligible_sessions": 30,
+      "monitoring_seconds": 1830.015000000014,
+      "eligible_monitoring_seconds": 1830.015000000014,
+      "events": 1851,
+      "categories": {
+        "documents": 4,
+        "copies": 4,
+        "archives": 4,
+        "renames": 4,
+        "temporary": 4,
+        "directories": 4,
+        "development": 3,
+        "idle": 3
+      },
+      "empty_sessions": 3,
+      "active_empty_sessions": 0,
+      "known_drops": 0,
+      "processing_failures": 0,
+      "upstream_loss": "unknown",
+      "freeze_sha256": "f7a6d5c98a366cfcfac7c2dfacc8b24c343140d3d5d00c02ec24e8aa1bc1af3c"
+    },
+    "excluded_outside_observation_interval": 0
+  },
+  "freeze_sha256": "f7a6d5c98a366cfcfac7c2dfacc8b24c343140d3d5d00c02ec24e8aa1bc1af3c",
+  "model_sha256": "a15dd5cdefcd9692b28b75273bfce011c1a67ccb53553239ef46a241db60f072",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "results": {
+    "real_benign": {
+      "sessions": 30,
+      "results": {
+        "baseline": {
+          "observations_per_pass": 1851,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            348506800,
+            379398700,
+            330729000,
+            383337800,
+            348630700,
+            327568600,
+            341309800,
+            336303800,
+            660964500,
+            357392900
+          ],
+          "cpu_ns_per_pass": [
+            343750000,
+            375000000,
+            328125000,
+            390625000,
+            359375000,
+            328125000,
+            343750000,
+            328125000,
+            656250000,
+            359375000
+          ],
+          "wall_mean_ns_per_observation": 206058.4873041599,
+          "cpu_mean_ns_per_observation": 205969.74608319826,
+          "python_traced_peak_bytes_separate_pass": 39360,
+          "process_rss_before_bytes": 132677632,
+          "process_rss_after_bytes": 132702208
+        },
+        "rules": {
+          "observations_per_pass": 1851,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            331613500,
+            393289600,
+            350509000,
+            360766200,
+            343338200,
+            339593500,
+            337662100,
+            474248100,
+            601607700,
+            362789900
+          ],
+          "cpu_ns_per_pass": [
+            343750000,
+            375000000,
+            359375000,
+            359375000,
+            328125000,
+            328125000,
+            328125000,
+            468750000,
+            593750000,
+            375000000
+          ],
+          "wall_mean_ns_per_observation": 210449.36790923824,
+          "cpu_mean_ns_per_observation": 208502.16099405725,
+          "python_traced_peak_bytes_separate_pass": 39360,
+          "process_rss_before_bytes": 132706304,
+          "process_rss_after_bytes": 132706304
+        },
+        "isolation_forest": {
+          "observations_per_pass": 1851,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            607618600,
+            692382900,
+            663060000,
+            627093100,
+            648771900,
+            676472200,
+            644840700,
+            1064063800,
+            648102500,
+            624833900
+          ],
+          "cpu_ns_per_pass": [
+            609375000,
+            687500000,
+            640625000,
+            625000000,
+            656250000,
+            687500000,
+            640625000,
+            1062500000,
+            625000000,
+            625000000
+          ],
+          "wall_mean_ns_per_observation": 372622.3446785521,
+          "cpu_mean_ns_per_observation": 370576.71528903296,
+          "python_traced_peak_bytes_separate_pass": 42192,
+          "process_rss_before_bytes": 132706304,
+          "process_rss_after_bytes": 132706304
+        },
+        "hybrid": {
+          "observations_per_pass": 1851,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            732942500,
+            666481400,
+            775303400,
+            669844700,
+            651698300,
+            638435300,
+            670430300,
+            667376800,
+            706293200,
+            667275100
+          ],
+          "cpu_ns_per_pass": [
+            734375000,
+            671875000,
+            781250000,
+            656250000,
+            656250000,
+            640625000,
+            671875000,
+            671875000,
+            703125000,
+            656250000
+          ],
+          "wall_mean_ns_per_observation": 369858.5089141005,
+          "cpu_mean_ns_per_observation": 369732.57698541327,
+          "python_traced_peak_bytes_separate_pass": 42144,
+          "process_rss_before_bytes": 132706304,
+          "process_rss_after_bytes": 132710400
+        }
+      }
+    },
+    "inert_synthetic": {
+      "sessions": 48,
+      "results": {
+        "baseline": {
+          "observations_per_pass": 1536,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            289987600,
+            482606400,
+            335873000,
+            398856100,
+            267897100,
+            310734900,
+            400165600,
+            276904400,
+            422570900,
+            360893300
+          ],
+          "cpu_ns_per_pass": [
+            281250000,
+            484375000,
+            328125000,
+            375000000,
+            265625000,
+            312500000,
+            406250000,
+            265625000,
+            406250000,
+            312500000
+          ],
+          "wall_mean_ns_per_observation": 230891.23046875,
+          "cpu_mean_ns_per_observation": 223795.57291666666,
+          "python_traced_peak_bytes_separate_pass": 24508,
+          "process_rss_before_bytes": 132726784,
+          "process_rss_after_bytes": 132726784
+        },
+        "rules": {
+          "observations_per_pass": 1536,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            279353500,
+            307058200,
+            297027400,
+            318793500,
+            305002300,
+            240063600,
+            301375600,
+            292498800,
+            272915900,
+            240805700
+          ],
+          "cpu_ns_per_pass": [
+            265625000,
+            296875000,
+            296875000,
+            312500000,
+            312500000,
+            250000000,
+            296875000,
+            281250000,
+            281250000,
+            218750000
+          ],
+          "wall_mean_ns_per_observation": 185865.52734375,
+          "cpu_mean_ns_per_observation": 183105.46875,
+          "python_traced_peak_bytes_separate_pass": 24572,
+          "process_rss_before_bytes": 132726784,
+          "process_rss_after_bytes": 132726784
+        },
+        "isolation_forest": {
+          "observations_per_pass": 1536,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            550612900,
+            1090120700,
+            659561200,
+            595119900,
+            567771400,
+            511728500,
+            742668600,
+            830152200,
+            500195400,
+            454916900
+          ],
+          "cpu_ns_per_pass": [
+            531250000,
+            1031250000,
+            640625000,
+            593750000,
+            562500000,
+            500000000,
+            640625000,
+            796875000,
+            500000000,
+            453125000
+          ],
+          "wall_mean_ns_per_observation": 423362.48046875,
+          "cpu_mean_ns_per_observation": 406901.0416666667,
+          "python_traced_peak_bytes_separate_pass": 26116,
+          "process_rss_before_bytes": 132726784,
+          "process_rss_after_bytes": 132661248
+        },
+        "hybrid": {
+          "observations_per_pass": 1536,
+          "passes": 10,
+          "wall_ns_per_pass": [
+            523340500,
+            1288021800,
+            717838400,
+            528897300,
+            504304200,
+            747364500,
+            661764300,
+            574074300,
+            467220600,
+            577807000
+          ],
+          "cpu_ns_per_pass": [
+            531250000,
+            1140625000,
+            703125000,
+            531250000,
+            468750000,
+            703125000,
+            656250000,
+            562500000,
+            468750000,
+            578125000
+          ],
+          "wall_mean_ns_per_observation": 429077.6627604167,
+          "cpu_mean_ns_per_observation": 413004.5572916667,
+          "python_traced_peak_bytes_separate_pass": 26068,
+          "process_rss_before_bytes": 132661248,
+          "process_rss_after_bytes": 132661248
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Cost measurement only; detector outcomes and scores are not reported. Synthetic metadata is not an attack.",
+    "Baseline and rules both execute the shared engine; neither is an isolated baseline cost.",
+    "IF includes shared engine; hybrid includes engine, inference and fusion.",
+    "Timings include replay and instrumentation overhead, exclude model loading, and are not live monitoring latency.",
+    "Short passes can be below the process CPU clock accounting granularity; individual CPU samples may be zero or quantized.",
+    "Tracemalloc measures Python allocations in a separate pass, not process RSS; RSS is sampled only before and after, not peak or policy-isolated.",
+    "Sequential same-process measurements can be affected by cache, allocator and scheduling effects."
+  ]
+}

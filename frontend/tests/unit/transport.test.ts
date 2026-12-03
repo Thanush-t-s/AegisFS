@@ -36,9 +36,10 @@ describe("disconnected boundary", () => {
     const record = {name: "latency", value: 0.77, unit: "seconds", scope: "synthetic", provenance: "Phase 2B record"};
     const historical = {schema_version: 1, availability: "historical", results: [record], reason: null};
     expect(parseBenchmarks(historical).results).toEqual([record]);
+    expect(parseBenchmarks({...historical, availability: "current_and_historical"}).results).toEqual([record]);
     expect(() => parseBenchmarks({...historical, schema_version: 2})).toThrow(ValidationError);
     expect(() => parseBenchmarks({...historical, results: [{...record, value: NaN}]})).toThrow(ValidationError);
-    expect(() => parseBenchmarks({...historical, results: Array(33).fill(record)})).toThrow(ValidationError);
+    expect(() => parseBenchmarks({...historical, results: Array(513).fill(record)})).toThrow(ValidationError);
     expect(() => parseBenchmarks({...historical, results: [{...record, provenance: ""}]})).toThrow(ValidationError);
   });
   it("keeps current rule and raw anomaly observations distinct", () => {

@@ -83,3 +83,11 @@ test("synthetic benchmark records expose the comparison selector and provenance"
   expect(html).toContain("test dataset A");
   expect(html).toContain("test dataset B");
 });
+
+test("benchmark values round visually while retaining accessible precision", () => {
+  const html = render("benchmarks", { ...fixture, benchmarks: { state: "ready", data: { availability: "current", reason: null, results: [
+    { name: "Observed duration", value: 1.23456, unit: "seconds", scope: "test", provenance: "test data" },
+  ] } } });
+  expect(html).toContain(">1.235 seconds</span>");
+  expect(html).toContain('aria-label="1.23456 seconds"');
+});

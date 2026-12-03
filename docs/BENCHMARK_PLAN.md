@@ -45,3 +45,7 @@ The original freeze directory is `%LOCALAPPDATA%/AegisFS/phase2b-freeze-f8e4b635
 The controlled desktop harness records five startups, ten event observations and thirty one-second samples for each idle and active interval. Readiness is a polling upper bound; assessment timestamp changes are not event-ID correlated and cannot establish causal per-event assessment latency. Summed RSS can double count shared pages, and CPU sampling may miss exiting children. This small local experiment does not establish operational performance or product superiority.
 
 The final controlled harness correlates each sampled file creation with its persisted event ID in a current assessment and the matching UI timestamp. The time includes backend/API/UI polling and other events may share a window. Raw sampled results and exact trial counts are recorded in PROGRESS.md; they are not generalized performance claims.
+
+## Phase 5 execution
+
+See [methodology](BENCHMARK_METHODOLOGY.md), [results](BENCHMARK_RESULTS.md), and [performance](PERFORMANCE_REPORT.md) for the frozen comparisons, inclusion criteria, exact units, observed results and limitations. Thirty sequential disposable sessions covered 1,830 seconds; three idle sessions had no assessments. Independent synthetic metadata covers controlled variations, not actual malware. Runtime timings use the development desktop on one host; summed RSS includes shared pages.

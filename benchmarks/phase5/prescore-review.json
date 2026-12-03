@@ -1,0 +1,13 @@
+{
+  "approved": true,
+  "dataset_sha256": "1317db7d9526ac05f32c881283b756644288d6e4b3dd533618204bde0553a7a8",
+  "freeze_sha256": "f7a6d5c98a366cfcfac7c2dfacc8b24c343140d3d5d00c02ec24e8aa1bc1af3c",
+  "findings": [
+    "Pre-score schema test passed; seeded authoring reproduces the dataset digest without writing or scoring.",
+    "36 constructed suspicious and 12 benign confounder sessions cover six overlapping families, with canary matches balanced within each label and family.",
+    "Records are inert and labels express author intent. Class-dependent generation uses knowledge of detector inputs, so results are narrow scenario responses, not real-world attack accuracy or population false-positive rates.",
+    "The no-metadata cohort has null canary observations throughout; the metadata-present cohort has exactly one positive match. Entropy and signature observations are absent. Exclude labels, design family and session provenance from predictive inputs.",
+    "The digest verifies reviewed bytes, not independent authorship or absence of earlier scoring; those depend on recorded workflow. Separate synthetic confounders from real benign observations and report cohort counts and limitations."
+  ],
+  "verification": "phase1a-venv Python: pytest backend/tests/test_phase5_synthetic_records.py -p no:cacheprovider -q: 1 passed"
+}

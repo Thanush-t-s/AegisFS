@@ -11,6 +11,38 @@ const routes = [
   { path: "/diagnostics/", name: "System Diagnostics", file: "diagnostics" },
 ];
 
+test("benchmark results paginate and filter", async ({ page }) => {
+  await page.addInitScript(() => {
+    const results = Array.from({length: 55}, (_, index) => ({name: `Measure ${index}`, value: index,
+      unit: "sessions", scope: "test detector", provenance: index < 30 ? "test dataset A" : "test dataset B"}));
+    const unavailable = async () => { throw new Error("Synthetic unavailable resource"); };
+    Object.defineProperty(window, "aegisFS", {value: {
+      getMonitoringStatus: unavailable, getLatestAssessment: unavailable, getEvents: unavailable,
+      getIncidents: unavailable, getStatus: unavailable,
+      getBenchmarks: async () => ({schema_version: 1, request_id: "00000000-0000-4000-8000-000000000001",
+        data: {schema_version: 1, availability: "current", results, reason: null}}),
+      subscribeToTelemetry: (callback: (status: {state: "connected"; generation: number}) => void) => { callback({state: "connected", generation: 1}); return () => {}; },
+    }});
+  });
+  await page.setViewportSize({width: 1024, height: 768});
+  await page.goto("/benchmarks/");
+  await expect(page.getByText("Showing 1–25 of 55 results")).toBeVisible();
+  await expect(page.getByRole("cell", {name: "Measure 24", exact: true})).toBeVisible();
+  await expect(page.getByRole("cell", {name: "Measure 25", exact: true})).toHaveCount(0);
+  await expect(page.getByRole("button", {name: "Previous benchmark page"})).toBeDisabled();
+  await page.getByRole("button", {name: "Next benchmark page"}).click();
+  await expect(page.getByText("Showing 26–50 of 55 results")).toBeVisible();
+  await page.getByRole("button", {name: "Next benchmark page"}).click();
+  await expect(page.getByRole("cell", {name: "Measure 54", exact: true})).toBeVisible();
+  await expect(page.getByRole("button", {name: "Next benchmark page"})).toBeDisabled();
+  await page.getByLabel("Filter benchmark dataset").selectOption({label: "test dataset A"});
+  await expect(page.getByText("Showing 1–25 of 30 results")).toBeVisible();
+  await page.getByRole("button", {name: "Next benchmark page"}).click();
+  await expect(page.getByRole("cell", {name: "Measure 29", exact: true})).toBeVisible();
+  await expect(page.getByRole("cell", {name: "Measure 30", exact: true})).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+});
+
 const sizes = [
   { width: 1024, height: 768 },
   { width: 1280, height: 800 },

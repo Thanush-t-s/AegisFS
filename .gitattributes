@@ -1,0 +1,2 @@
+benchmarks/phase5/*.json text eol=lf
+backend/tests/fixtures/phase5_synthetic_records.json text eol=lf

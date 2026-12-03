@@ -49,3 +49,108 @@ def test_documented_timing_summary_is_bounded_and_unambiguous(tmp_path):
     assert history._timing_records(progress) == []
     progress.unlink()
     assert history._timing_records(progress) == []
+
+
+def _phase5_fixture():
+    digest = 'a' * 64
+    def metric(total):
+        return {'sessions_total': total, 'sessions_assessed': total, 'sessions_partial': 0,
+                'sessions_without_assessment': 0, 'sessions_alerted': 0, 'alert_windows': 0,
+                'available_windows': total, 'alert_episodes_complete_sessions': 0,
+                'missed_assessed_sessions': total, 'detected_latency_seconds': [],
+                'episodes_per_observed_hour': None}
+    def detectors(total):
+        return {name: metric(total) for name in history._PHASE5_NAMES}
+    return {'schema_version': 1, 'freeze_sha256': digest, 'benign_sha256': digest,
+            'synthetic_sha256': digest, 'review': {'approved': True, 'dataset_sha256': digest, 'freeze_sha256': digest},
+            'benign': {'sessions_collected': 1, 'eligible': 1, 'excluded': 0, 'monitoring_seconds': 20,
+                       'event_count': 1, 'active_zero_event_sessions': 0, 'active_zero_event_seconds': 0, 'metrics': detectors(1)},
+            'synthetic': {'sessions': 4, 'groups': {**{g: detectors(1) for g in history._PHASE5_GROUPS}, **{g: detectors(2) for g in history._PHASE5_TOTAL_GROUPS}}},
+            'shared_replay_profile': {'wall_seconds': 1, 'process_cpu_seconds': 1, 'tracemalloc_peak_bytes': 1,
+                                      'assessments': 5, 'shared_pass_mean_us': 1, 'shared_pass_max_us': 1}}
+
+
+def test_phase5_fixed_reader_sanitizes_and_rejects_inconsistent_results(tmp_path, monkeypatch):
+    import pytest
+    path = tmp_path / 'phase5-results.json'
+    data = _phase5_fixture()
+    data['review']['untrusted'] = 'C:/private/secret'
+    path.write_text(json.dumps(data), encoding='utf-8')
+    records = history._phase5_summary(path)
+    assert len(records) > 100
+    assert 'C:/private/secret' not in str(records)
+    assert any(r['scope'] == 'Event-rate baseline' and r['name'] == 'Sessions assessed' for r in records)
+    data['benign']['metrics']['rules']['sessions_alerted'] = 2
+    path.write_text(json.dumps(data), encoding='utf-8')
+    with pytest.raises(ValueError):
+        history._phase5_summary(path)
+    path.write_bytes(b' ' * 1048577)
+    with pytest.raises(ValueError):
+        history._phase5_summary(path)
+
+
+def test_phase5_invalid_preserves_history(tmp_path, monkeypatch):
+    root = tmp_path / 'AegisFS'
+    root.mkdir()
+    (root / 'phase5-results.json').write_text('{invalid')
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path))
+    monkeypatch.setattr(history, '_original_historical_benchmarks', lambda: {
+        'schema_version': 1, 'availability': 'historical', 'reason': None,
+        'results': [{'name': 'historical'}]})
+    assert history.historical_benchmarks()['availability'] == 'historical'
+
+
+def test_phase5_rejects_invalid_aggregates_and_silent_active_rate(tmp_path):
+    import pytest
+    path = tmp_path / 'phase5-results.json'
+    data = _phase5_fixture()
+    data['synthetic']['groups']['constructed_suspicious_all']['rules']['available_windows'] += 1
+    path.write_text(json.dumps(data), encoding='utf-8')
+    with pytest.raises(ValueError, match='aggregate'):
+        history._phase5_summary(path)
+    data = _phase5_fixture()
+    data['benign']['active_zero_event_sessions'] = 1
+    data['benign']['active_zero_event_seconds'] = 10
+    data['benign']['metrics']['baseline']['episodes_per_observed_hour'] = 0
+    path.write_text(json.dumps(data), encoding='utf-8')
+    with pytest.raises(ValueError, match='hourly rate'):
+        history._phase5_summary(path)
+
+
+def test_runtime_profile_summary_is_bounded_and_sanitized(tmp_path):
+    import pytest
+    from backend.tests.summarize_phase5_runtime import ROLES, summarize
+    rows = [{role: {'rss': 10, 'cpu_percent_one_core': 2} for role in ROLES} for _ in range(2)]
+    raw = json.dumps({'rows': rows, 'private_path': 'C:/private/secret'}).encode()
+    summary = summarize(raw)
+    path = tmp_path / 'runtime.json'
+    path.write_text(json.dumps(summary), encoding='utf-8')
+    records = history._phase5_runtime_summary(path)
+    assert len(records) == 13
+    assert 'C:/private/secret' not in str(records)
+    assert next(r for r in records if r['name'] == 'Median summed process RSS')['value'] == 50
+    assert all('possible overlapping UI build' in r['provenance'] for r in records)
+    summary['role_medians']['backend_tree']['rss'] = -1
+    path.write_text(json.dumps(summary), encoding='utf-8')
+    with pytest.raises(ValueError):
+        history._phase5_runtime_summary(path)
+    with pytest.raises(ValueError):
+        summarize(b' ' * 2_000_001)
+
+
+def test_benign_and_synthetic_latency_have_distinct_labels(tmp_path):
+    data = _phase5_fixture()
+    def mark_detected(metric):
+        metric['sessions_alerted'] = 1
+        metric['missed_assessed_sessions'] -= 1
+        metric['alert_windows'] = 1
+        metric['detected_latency_seconds'] = [1.23456]
+    mark_detected(data['benign']['metrics']['baseline'])
+    groups = data['synthetic']['groups']
+    mark_detected(groups['constructed_suspicious_no_canary_metadata']['baseline'])
+    mark_detected(groups['constructed_suspicious_all']['baseline'])
+    path = tmp_path / 'result.json'
+    path.write_text(json.dumps(data), encoding='utf-8')
+    records = history._phase5_summary(path)
+    assert any(r['name'] == 'Mean time to first benign alert' and r['value'] == 1.23456 for r in records)
+    assert any(r['name'] == 'Mean first-alert latency for detected sessions' and r['value'] == 1.23456 for r in records)

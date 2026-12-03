@@ -46,3 +46,7 @@ The frontend implements the six observational screens, locally bundled visual as
 ## Phase 4B final acceptance status
 
 The final integration uses the existing model and recorded historical benchmarks; acceptance depends on the evidence and independent review recorded in [progress](PROGRESS.md). No installer, recovery or containment is included. Phase 5 does not begin as a consequence of implementation alone.
+
+## Phase 5 evaluation scope
+
+The frozen detector comparison, controlled collection, performance measurements and benchmark display are documented in [progress](PROGRESS.md). Acceptance is restricted to the recorded evidence and does not authorize a future phase, retraining, response, recovery, or deployment.

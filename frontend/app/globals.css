@@ -18,3 +18,6 @@
   .nav-item:focus-visible, .nav-item:hover { position:relative; }
   .nav-item:focus-visible span, .nav-item:hover span { display:block; position:absolute; left:calc(100% + 8px); top:50%; transform:translateY(-50%); z-index:5; padding:6px 9px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); box-shadow:0 2px 8px #0002; }
 }
+
+.benchmark-select { max-width:100%; min-width:0; margin-bottom:12px; }
+.benchmark-select select { min-width:0; flex:1; max-width:100%; text-overflow:ellipsis; }

@@ -86,3 +86,7 @@ The static-export-compatible App Router application, typed presentation resource
 ## Phase 4B supervised transport
 
 The Electron supervisor uses a per-launch public certificate announced through the owned child pipe and pins it for HTTPS and WSS before transmitting the capability. It invalidates credentials and pending requests on exit. Windows identity keys are protected by a restricted ACL under verified local ancestry; checks are path-based and same-user/admin compromise is outside scope. The original local numerical model is loaded only from the supervisor-selected directory after bounded validation and a recorded payload-digest check; the digest is not authenticity. Failure leaves rules operational.
+
+## Phase 5 benchmark integration
+
+A bounded local reader validates the frozen Phase 5 aggregate and pre-score provenance before exposing numeric historical records through the authenticated benchmark endpoint. The desktop filters and paginates these aggregates; missing or invalid local artifacts remain unavailable. The result reader does not load the private benign event dataset or arbitrary model artifacts. See [methodology](BENCHMARK_METHODOLOGY.md).

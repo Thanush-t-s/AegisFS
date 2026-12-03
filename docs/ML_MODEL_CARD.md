@@ -11,3 +11,7 @@
 **Evaluation:** fresh benign: baseline 2/6 sessions (3/142 windows), rules 2/6 (6/142), IF and experimental hybrid 0/6 (0/142). Each alerted on both previously seen synthetic suspicious sessions; those traces all contain canary triggers absent from benign sessions. Small, short samples and known confounding preclude real-world false-positive, recall, generalization or superiority conclusions.
 
 **Safety and failure:** bounded JSON numerical trees, explicit trusted-directory assertion and integrity digest; no untrusted pickle loading. Digest does not authenticate source, and same-user modification/poisoning is out of scope. Missing, corrupt or incompatible model/inference yields explicit unavailable/failed information and rule fallback. Slow inference on the shared worker can delay rules and cause visible queue loss. Unknown upstream loss, incomplete data and model drift remain risks.
+
+## Phase 5 frozen evaluation
+
+The same model and threshold were evaluated without retraining or tuning. On 27 assessed of 30 newly collected benign sessions, IF alerted on 7 and hybrid AND on 4; on 36 constructed suspicious metadata sessions, IF alerted on 30 and hybrid on 29. The constructed examples are not independent real malware, canary availability and positive matches are confounded, and a single host with short burst workloads cannot establish population accuracy. See [results](BENCHMARK_RESULTS.md) and [methodology](BENCHMARK_METHODOLOGY.md) for all approaches and denominators. Rules remain the default.
