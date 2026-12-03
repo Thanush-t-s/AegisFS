@@ -349,7 +349,8 @@ def create_app(*, database_path: Path, roots=None, capability=None, allowed_orig
 
     @app.get('/api/v1/monitoring/status')
     async def monitoring_status():
-        return envelope({'monitoring': runtime.monitor_status(), 'authorized_root_ids': list(map(str, runtime.roots))})
+        return envelope({'monitoring': runtime.monitor_status(), 'authorized_root_ids': list(map(str, runtime.roots)),
+                         'authorized_roots': [{'id': str(key), 'path': str(root.root)} for key, root in runtime.roots.items()]})
 
     @app.post('/api/v1/monitoring/start')
     async def start(body: StartRequest):

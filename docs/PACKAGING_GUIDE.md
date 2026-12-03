@@ -29,3 +29,7 @@ To launch the produced bundle in Explorer, open `release\win-unpacked\AegisFS.ex
 The executable is unsigned. Windows SmartScreen or Application Control may restrict execution; do not disable or bypass those controls. No publisher authentication or Microsoft endorsement is claimed. Desktop state and SQLite are stored in Electron's per-user data directory; per-launch TLS identity is protected under `%LOCALAPPDATA%\AegisFS`, and the disposable monitored root is created in the user's OS temporary directory. No personal directory is automatically monitored. The backend and reviewed resources live under `resources` and must remain with the executable. The installed directory need not be writable. Model failures report ML unavailable with deterministic rule fallback.
 
 Offline and clean-machine testing are separate pending release gates. This is not a production installer, system service, automatic updater, recovery tool or prevention system. Preserve OS security policies. See [security policy](SECURITY_POLICY.md) and [model card](ML_MODEL_CARD.md).
+
+## Phase 7 audited build
+
+The earlier Phase 6 artifact above remains intact. The newer audited internal directory is `%LOCALAPPDATA%\AegisFS\phase6-build-20261203T170717Z\release\win-unpacked`; preserve the full directory. Its checksums, profile-lock behavior, tests and outstanding clean-machine/offline/signing gates are in [release readiness](RELEASE_READINESS.md). The Phase 6 build workflow still creates a new timestamped output and does not overwrite prior builds.

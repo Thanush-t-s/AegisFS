@@ -12,7 +12,6 @@ async function main() {
   const fixture = fs.mkdtempSync(path.join(base, 'aegisfs-e2e-'));
   const profile = path.join(fixture, 'profile');
   fs.mkdirSync(profile);
-  const beforeRoots = new Set(fs.readdirSync(base).filter(x => x.startsWith('aegisfs-monitored-')));
   let watch;
   let app;
   let backendPid;
@@ -32,9 +31,12 @@ async function main() {
       const details = execFileSync('powershell.exe', ['-NoProfile','-Command',"Get-CimInstance Win32_Process -Filter \"Name = 'AegisFS-backend.exe'\" | Select-Object ProcessId,ParentProcessId,ExecutablePath | ConvertTo-Json -Compress"], {encoding:'utf8'});
       throw Error('Owned packaged backend not found; electron pid ' + mainPid + ', candidates ' + details);
     }
-    const candidates = fs.readdirSync(base).filter(x => x.startsWith('aegisfs-monitored-') && !beforeRoots.has(x));
-    assert.equal(candidates.length, 1, 'Expected exactly one newly-created disposable monitoring root');
-    watch = path.join(base, candidates[0]);
+    const status = await page.evaluate(async () => (await window.aegisFS.getMonitoringStatus()).data);
+    assert.equal(status.authorized_roots.length, 1);
+    watch = fs.realpathSync(status.authorized_roots[0].path);
+    assert.equal(path.dirname(watch).toLowerCase(), base.toLowerCase());
+    assert.ok(path.basename(watch).startsWith('aegisfs-monitored-'));
+    await expect(page.getByText(watch, {exact:true})).toBeVisible();
     await page.getByRole('button', {name:'Start monitoring'}).click();
     await expect(page.getByRole('button', {name:'Stop monitoring'})).toBeEnabled({timeout:15000});
     await page.getByRole('link', {name:'Live Activity'}).click();
@@ -88,6 +90,11 @@ async function main() {
           assert.equal(benchmark.availability, 'current_and_historical', 'Phase 5 benchmark record unavailable');
           assert.ok(benchmark.results.some(r => r.provenance.startsWith('Phase 5 real benign Windows workloads')));
           await expect(page.getByRole('cell', {name:'Benign sessions collected'})).toBeVisible({timeout:20000});
+          const comparison = page.locator('section').filter({has:page.getByRole('heading',{name:'Phase 5 controlled comparison'})});
+          for (const [name, benign, detected, median] of [['Event-rate baseline','14 / 27','23 / 36','5.333'], ['Multi-signal rules','11 / 27','33 / 36','3.520'], ['Isolation Forest','7 / 27','30 / 36','4.325'], ['Experimental AND hybrid','4 / 27','29 / 36','4.391']]) {
+            const entry = comparison.getByRole('row').filter({has:page.getByRole('cell',{name,exact:true})});
+            await expect(entry).toContainText(benign); await expect(entry).toContainText(detected); await expect(entry).toContainText(median);
+          }
         }
         assert.ok(benchmark.results.length > 0, 'Historical benchmark record empty');
         const historicalSource = benchmark.results.find(r => r.name === 'Benign sessions containing alerts').provenance;

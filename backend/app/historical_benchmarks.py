@@ -9,6 +9,7 @@ import math
 import os
 import re
 import sys
+import statistics
 from pathlib import Path
 
 FREEZE = 'phase2b-freeze-f8e4b635-7347-4515-82c9-110fad0d2a77'
@@ -178,6 +179,8 @@ def _phase5_summary(path):
             label = ('Mean time to first benign alert' if benign_rate else
                      'Mean first-alert latency for detected sessions')
             add(label, sum(latency)/len(latency), 'seconds', scope, provenance)
+            if not benign_rate:
+                add('Median first-alert latency for detected sessions', statistics.median(latency), 'seconds', scope, provenance)
     if set(benign['metrics']) != set(_PHASE5_NAMES):
         raise ValueError('invalid detectors')
     for name, label in _PHASE5_NAMES.items():

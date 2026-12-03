@@ -94,3 +94,7 @@ A bounded local reader validates the frozen Phase 5 aggregate and pre-score prov
 ## Phase 6 packaged resource boundary
 
 In packaged mode, Electron selects fixed frontend, backend and reviewed model resources beneath its own resources directory; the frozen backend reads fixed release benchmark records. Neither the renderer nor a failed packaged executable selects development Python or an alternate model. The capability and per-launch pinned TLS identity retain the supervised pipe boundary. User data and the temporary controlled monitored root remain separate from bundled resources. This does not resist a same-user attacker modifying the bundle. See [packaging contract](PHASE6_PACKAGING_CONTRACT.md).
+
+## Phase 7 audited desktop boundary
+
+A per-user-data-profile Electron single-instance lock is acquired before window or backend creation; a second launch for that profile exits and focuses the owner. The authenticated monitoring status exposes the configured disposable root as bounded display metadata bound to an existing authorized ID, allowing the operator to locate it. Starting still accepts only the ID; paths from events or the renderer cannot authorize file actions. The root is removed on normal shutdown, while abnormal exit may leave residue. See [audit contract](PHASE7_AUDIT_CONTRACT.md) and [security audit](FINAL_SECURITY_AUDIT.md).

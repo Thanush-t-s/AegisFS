@@ -326,3 +326,11 @@ def test_unavailable_assessment_features_are_historical(api, event, monkeypatch)
     assert features['features']['event_ids'] == [str(event.event_id)]
     assert latest['assessment']['assessment']['quality'] == 'unavailable'
     assert latest['isolation_forest'] is None
+
+
+def test_authorized_root_display_is_observational_and_id_bound(api):
+    client, token, root_id, root = api
+    result = client.get('/api/v1/monitoring/status', headers=headers(token)).json()['data']
+    assert result['authorized_roots'] == [{'id': str(root_id), 'path': str(root)}]
+    assert client.post('/api/v1/monitoring/start', headers=headers(token),
+                       json={'root_id': str(root_id), 'path': str(root.parent)}).status_code == 422

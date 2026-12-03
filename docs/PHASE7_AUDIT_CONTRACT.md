@@ -1,0 +1,7 @@
+# Phase 7 audit remediation contract
+
+Each Electron user-data profile permits one main application owner. The first process holds Electron's profile-scoped single-instance lock before window, backend, or IPC startup; a later process for the same profile exits without spawning a child and asks the owner to foreground its existing window. Separate explicitly isolated profiles may run independently. Startup failure and normal termination must release the lock; no unrelated process may be terminated. Existing supervision, pipe capability and TLS trust boundaries remain unchanged.
+
+The authenticated monitoring status may disclose only the fixed, supervisor-provisioned disposable root's absolute display path alongside its opaque authorized ID, never accept a renderer-supplied path. The renderer must validate bounded entries and use the existing ID-only action. This display is to let the local operator locate the temporary fixture; paths are not logged, persisted as credentials, or used to authorize file operations. Roots remain controlled and restricted below OS temp. Missing or malformed metadata is unavailable.
+
+Phase 5 comparison values are derived solely from the validated frozen result records and preserve per-detector assessed denominators, synthetic detected-only median latency, and provenance. Missing data stays unavailable. Latencies use their own detected subsets, which differ between detectors; constructed metadata is not an attack or real-world accuracy. No model, threshold or evaluation data are changed.

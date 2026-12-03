@@ -12,7 +12,7 @@ test('main-process WebSocket close schedules reconnection and retains a gap', ()
     constructor() { super(); sockets.push(this); }
     close() { this.emit('close'); }
   }
-  const electron = {app:{whenReady:() => new Promise(() => {}),on() {}}, protocol:{registerSchemesAsPrivileged() {}}};
+  const electron = {app:{requestSingleInstanceLock:() => true, whenReady:() => new Promise(() => {}),on() {}}, protocol:{registerSchemesAsPrivileged() {}}};
   const filename = path.resolve(__dirname,'../main.cjs');
   const source = fs.readFileSync(filename,'utf8') + '\nmodule.exports.start = (w,s) => { win=w; supervisor=s; connect(); };';
   const module = {exports:{}};

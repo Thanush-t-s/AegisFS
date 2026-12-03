@@ -22,7 +22,7 @@ Dependencies and transitives are version-pinned, but packages are not hash-locke
 
 ## Restricted filesystem prototype
 
-An explicit `TrustedFixtureRoot` is required for filesystem analyzer calls and canary observation; pure byte analyzers do not access disk. The caller must control the disposable root and its entire path, including ancestors and leaves, throughout each operation. The boundary validates paths and detects some identity changes; these checks cannot prove containment against races or prevent a blocking open. Monitoring, arbitrary user-selected roots, automatic canary creation, backup, and restore are not implemented. See [architecture](docs/ARCHITECTURE.md) and [security policy](docs/SECURITY_POLICY.md) for prerequisites.
+An explicit `TrustedFixtureRoot` is required for filesystem analyzer calls and canary observation; pure byte analyzers do not access disk. The caller must control the disposable root and its entire path, including ancestors and leaves, throughout each operation. The boundary validates paths and detects some identity changes; these checks cannot prove containment against races or prevent a blocking open. Monitoring is limited to application-managed disposable roots; arbitrary user-selected roots, automatic canary creation, backup, and restore are unsupported. See [architecture](docs/ARCHITECTURE.md) and [security policy](docs/SECURITY_POLICY.md) for prerequisites.
 
 
 ## Observational monitoring
@@ -34,7 +34,7 @@ Automatic backup, recovery, unrestricted directories and production filesystem g
 
 ## Experimental behavioural detection
 
-Phase 2A adds bounded, per-root/session event windows, an event-rate baseline, uncalibrated weighted rules and grouped incident metadata. These consume normalized observations rather than opening event paths. Scores are not malware probabilities and a signal or incident does not establish damage. Unknown monitoring loss and missing content evidence remain visible; an unavailable or stale detector is not a clean bill of health. See [architecture](docs/ARCHITECTURE.md) and [benchmark plan](docs/BENCHMARK_PLAN.md). No ML model is trained.
+Phase 2A adds bounded, per-root/session event windows, an event-rate baseline, uncalibrated weighted rules and grouped incident metadata. These consume normalized observations rather than opening event paths. Scores are not malware probabilities and a signal or incident does not establish damage. Unknown monitoring loss and missing content evidence remain visible; an unavailable or stale detector is not a clean bill of health. See [architecture](docs/ARCHITECTURE.md) and [benchmark plan](docs/BENCHMARK_PLAN.md). Phase 2A did not train a model; Phase 2B added the experimental model described below.
 
 
 ## Experimental anomaly model
@@ -61,7 +61,7 @@ This command is not a standalone credential bootstrap: the supervisor must first
 
 ## Phase 4A frontend
 
-The desktop-first frontend is in `frontend/`. It is a static-export-compatible Next.js application with six routes and a disconnected transport. It does not connect to the authenticated backend, and unavailable data is not interpreted as a zero-risk or healthy result. Backup, recovery, containment and process termination remain unsupported. See [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) and [integration plan](docs/FRONTEND_INTEGRATION_PLAN.md).
+The desktop-first frontend is in `frontend/`. It is a static-export-compatible Next.js application with six routes. In the Electron application a narrowly scoped bridge connects it to the authenticated backend; a normal browser uses the disconnected transport. Unavailable data is not interpreted as a zero-risk or healthy result. Backup, recovery, containment and process termination remain unsupported. See [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) and [integration plan](docs/FRONTEND_INTEGRATION_PLAN.md).
 
 With Node.js and npm installed, from PowerShell:
 

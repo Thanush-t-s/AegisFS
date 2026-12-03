@@ -79,13 +79,13 @@ describe("desktop snapshot boundary", () => {
   const envelope = (data: unknown) => ({schema_version: 1, request_id: id, data});
   const monitor = {state: "stopped", registered_roots: 0, dropped_events: 0, processing_failures: 0, queue_depth: 0, degraded_reasons: []};
   it("accepts only bounded authorized identifiers", () => {
-    expect(parseMonitoringStatus(envelope({monitoring: monitor, authorized_root_ids: [id]})).rootIds).toEqual([id]);
+    expect(parseMonitoringStatus(envelope({monitoring: monitor, authorized_root_ids: [id], authorized_roots: [{id, path: "C:\\Temp\\fixture"}]})).rootIds).toEqual([id]);
     expect(() => parseMonitoringStatus(envelope({monitoring: monitor, authorized_root_ids: ["C:\\Users"]}))).toThrow(ValidationError);
   });
   it("preserves independent failures instead of fabricating observations", async () => {
     let eventOptions: unknown;
     const bridge = {
-      getMonitoringStatus: async () => envelope({monitoring: monitor, authorized_root_ids: [id]}),
+      getMonitoringStatus: async () => envelope({monitoring: monitor, authorized_root_ids: [id], authorized_roots: [{id, path: "C:\\Temp\\fixture"}]}),
       getLatestAssessment: async () => { throw new Error("offline"); },
       getEvents: async (options: {offset: number}) => { eventOptions = options; return envelope({items: [], limit: 100, offset: options.offset}); },
       getIncidents: async () => envelope({items: [], limit: 100, offset: 0}),
@@ -100,4 +100,12 @@ describe("desktop snapshot boundary", () => {
     expect(snapshot.diagnostics.state).toBe("failed");
     expect(snapshot.benchmarks.state).toBe("ready");
   });
+
+  it('rejects malformed root display metadata', () => {
+  const status = {monitoring: monitor, authorized_root_ids: [id], authorized_roots: [{id, path: 'C:\\Temp\\fixture'}]};
+  expect(parseMonitoringStatus(envelope(status)).rootPaths).toEqual(['C:\\Temp\\fixture']);
+  expect(() => parseMonitoringStatus(envelope({...status, authorized_roots: [{id, path: 'bad\u0000path'}]}))).toThrow(ValidationError);
+  expect(() => parseMonitoringStatus(envelope({...status, authorized_roots: [{id: 'bad', path: 'C:\\Temp'}]}))).toThrow(ValidationError);
+  expect(() => parseMonitoringStatus(envelope({...status, authorized_root_ids: [id,id], authorized_roots: [{id, path: 'C:\\Temp'}, {id, path: 'C:\\Temp'}]}))).toThrow(ValidationError);
+});
 });

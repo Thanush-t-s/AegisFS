@@ -38,3 +38,7 @@ The authenticated desktop Benchmark Laboratory presents bounded, provenance-labe
 ## Phase 6 directory runtime
 
 The packaged x64 executable starts the frozen backend from fixed bundled resources; it does not use development Python or a Next.js server. The database remains under the Electron user-data directory, TLS material under the protected local AegisFS parent, and disposable monitored roots under the OS user temporary directory. The original model is bundled and validated; missing or corrupt model reports rules-only fallback. The internal build is unsigned. Exact build and verification evidence is in [packaging guide](PACKAGING_GUIDE.md) and [release verification](RELEASE_VERIFICATION.md).
+
+## Phase 7 audited runtime
+
+The owner takes a single-instance lock per Electron user-data profile before creating its window or backend. A second launch for that profile exits and focuses the owner; separately isolated profiles can run independently. The authenticated interface displays the generated temporary fixture directory and still starts observation by opaque ID only. The audited unsigned bundle and tests are described in [release readiness](RELEASE_READINESS.md).

@@ -34,3 +34,7 @@ The current static export contains inline hydration scripts (six in the inspecte
 ## Phase 6 distribution boundary
 
 The internal Windows directory build is unsigned; hashes detect changes relative to recorded values but do not authenticate a publisher. Do not bypass SmartScreen, Application Control or endpoint security. Packaged Electron selects only its bundled backend and model, and preserves capability bootstrap, pinned per-launch TLS and renderer isolation; individual checks and remaining gaps are recorded in [release verification](RELEASE_VERIFICATION.md). The full build-tool npm audit reported six moderate minimatch findings; use trusted local build inputs. Path-based ancestry, same-user compromise and the existing inline-script CSP exception remain limitations.
+
+## Phase 7 audit
+
+A profile-scoped single-instance lock prevents duplicate supervised backends sharing one profile under the tested normal and failed-start paths. Authenticated status may expose the configured disposable directory to the local renderer for operator display; it does not authorize renderer-chosen paths. Controlled TLS replacement, real WSS reconnect and scoped security evidence, with outstanding risks, are in [final security audit](FINAL_SECURITY_AUDIT.md). Same-user/admin attackers, path races, the inline-script exception and unsigned distribution remain limitations.

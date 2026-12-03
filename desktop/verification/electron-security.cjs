@@ -12,8 +12,10 @@ const {_electron} = require('../../frontend/node_modules/playwright');
   let app;
   try {
     const desktop = path.resolve(__dirname, '..');
-    app = await _electron.launch({executablePath:path.join(desktop, 'node_modules/electron/dist/electron.exe'),
-      args:[path.join(desktop, 'main.cjs'), `--user-data-dir=${path.join(temp, 'user-data')}`], env:{...process.env, APPDATA:temp}, timeout:30000});
+    const packaged = process.env.AEGISFS_PACKAGED_EXE;
+    if (packaged && (!path.isAbsolute(packaged) || !fs.existsSync(packaged))) throw Error('Invalid packaged executable');
+    app = await _electron.launch({executablePath:packaged || path.join(desktop, 'node_modules/electron/dist/electron.exe'),
+      args:[...(packaged ? [] : [path.join(desktop, 'main.cjs')]), `--user-data-dir=${path.join(temp, 'user-data')}`], env:{...process.env, APPDATA:temp}, timeout:30000});
     const userData = await app.evaluate(({app}) => app.getPath('userData'));
     const relative = path.relative(temp, userData);
     assert.ok(relative && !relative.startsWith('..') && !path.isAbsolute(relative), 'Electron userData must be under the disposable test root');

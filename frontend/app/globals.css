@@ -21,3 +21,11 @@
 
 .benchmark-select { max-width:100%; min-width:0; margin-bottom:12px; }
 .benchmark-select select { min-width:0; flex:1; max-width:100%; text-overflow:ellipsis; }
+
+/* Keep small informational labels legible on the established neutral surfaces. */
+.footnote, .subtle, th, .value span, .value small, .breadcrumb, .nav-label { color:#5e6064; }
+@media(max-width:760px) {
+  .nav-item span { display:inline; }
+  .nav-item { min-width:max-content; }
+  .nav-item:focus-visible span, .nav-item:hover span { position:static; transform:none; padding:0; border:0; background:transparent; box-shadow:none; }
+}

@@ -55,7 +55,8 @@ function registerHandlers() {
   for (const [name, endpoint] of Object.entries({getHealth:'/api/v1/health', getStatus:'/api/v1/status', getCapabilities:'/api/v1/capabilities', getLatestAssessment:'/api/v1/detection/latest', getDetectionHistory:'/api/v1/detection/history', getMLStatus:'/api/v1/ml/status', getBenchmarks:'/api/v1/benchmarks'})) register(name, get(endpoint));
   register('getMonitoringStatus', async () => {
     const result = await supervisor.request('GET','/api/v1/monitoring/status');
-    if (!result.data || !Array.isArray(result.data.authorized_root_ids) || result.data.authorized_root_ids.length > 16 || !result.data.authorized_root_ids.every(x => typeof x === 'string' && UUID.test(x))) throw Error();
+    if (!result.data || !Array.isArray(result.data.authorized_root_ids) || result.data.authorized_root_ids.length > 16 || !result.data.authorized_root_ids.every(x => typeof x === 'string' && UUID.test(x)) || new Set(result.data.authorized_root_ids).size !== result.data.authorized_root_ids.length) throw Error();
+    if (!Array.isArray(result.data.authorized_roots) || result.data.authorized_roots.length !== result.data.authorized_root_ids.length || !result.data.authorized_roots.every((x, index) => x && typeof x === 'object' && UUID.test(x.id) && x.id === result.data.authorized_root_ids[index] && typeof x.path === 'string' && x.path.length > 0 && x.path.length <= 4096 && !/[\x00-\x1f]/.test(x.path))) throw Error();
     roots = new Set(result.data.authorized_root_ids); return result;
   });
   register('startMonitoring', root => { if (typeof root !== 'string' || !roots.has(root)) throw Error(); return supervisor.request('POST','/api/v1/monitoring/start',{root_id:root}); });
@@ -78,6 +79,15 @@ async function asset(request) {
     return net.fetch(pathToFileURL(actual).href);
   } catch (_) { return new Response('Not found', {status:404}); }
 }
+const ownsProfile = app.requestSingleInstanceLock();
+if (!ownsProfile) {
+  app.quit();
+} else {
+app.on('second-instance', () => {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+});
 app.whenReady().then(async () => {
   protocol.handle('app', asset);
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
@@ -99,3 +109,5 @@ app.on('before-quit', event => {
   event.preventDefault(); quitting = true; clearTimeout(timer); if (socket) socket.terminate();
   Promise.resolve(supervisor?.stop()).then(() => app.quit()).catch(() => { const choice = dialog.showMessageBoxSync({type:'error', title:'Shutdown incomplete', message:'The backend did not confirm shutdown.', detail:'Retry shutdown or keep the application running.', buttons:['Retry shutdown','Keep running'], defaultId:0, cancelId:1}); quitting = false; if (choice === 0) app.quit(); });
 });
+
+}

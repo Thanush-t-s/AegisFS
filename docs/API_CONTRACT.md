@@ -62,3 +62,7 @@ The Phase 4A frontend does not call these authenticated endpoints. Its disconnec
 ## Phase 4B transport update
 
 The supervised Electron client uses HTTPS/WSS with a per-launch certificate announced through the owned child pipe and pinned before capability transmission. The legacy launcher interface remains separate. Historical benchmark records are sourced from bounded local Phase 2B summaries and are not live telemetry; missing or mismatched records are unavailable. Recorded timing summaries do not include the original raw timing output.
+
+## Phase 7 monitoring display metadata
+
+Authenticated `GET /api/v1/monitoring/status` includes ordered `authorized_roots` entries containing the existing UUID and the configured disposable root path for local display, alongside `authorized_root_ids`. The supervisor bounds and validates the one-to-one relationship; the renderer cannot pass a path to `POST /api/v1/monitoring/start`, which remains opaque-ID-only. The display path is potentially sensitive and is not an instruction to open or modify files.

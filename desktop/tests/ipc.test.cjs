@@ -15,10 +15,10 @@ function harness() {
   const root = '00000000-0000-0000-0000-000000000001';
   const supervisor = {ready:true, request:async (...args) => {
     calls.push(args);
-    return {data:{authorized_root_ids:[root]}};
+    return {data:{authorized_root_ids:[root], authorized_roots:[{id:root,path:'C:\\Temp\\fixture'}]}};
   }};
   const electron = {
-    app:{whenReady:() => new Promise(() => {}), on:(name, fn) => events.set(name, fn), quit() {}},
+    app:{requestSingleInstanceLock:() => true, whenReady:() => new Promise(() => {}), on:(name, fn) => events.set(name, fn), quit() {}},
     protocol:{registerSchemesAsPrivileged() {}}, ipcMain:{handle:(name, fn) => handlers.set(name, fn)},
     dialog:{showErrorBox() {}}
   };

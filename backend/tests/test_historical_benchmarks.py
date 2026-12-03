@@ -178,3 +178,16 @@ def test_frozen_reader_pins_phase5_and_never_falls_back_to_local_data(tmp_path, 
     assert all('Phase 2A' in r['provenance'] for r in history.historical_benchmarks()['results'])
     target.unlink()
     assert history.historical_benchmarks()['availability'] == 'historical'
+
+
+def test_phase5_median_first_alert_uses_detected_subset():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / 'benchmarks' / 'phase5' / 'results.json'
+    records = history._phase5_summary(path)
+    expected = {'Event-rate baseline': 5.333, 'Multi-signal rules': 3.520,
+                'Isolation Forest': 4.325, 'Experimental AND hybrid': 4.391}
+    for scope, seconds in expected.items():
+        match = [r for r in records if r['scope'] == scope + ' — constructed suspicious all'
+                 and r['name'] == 'Median first-alert latency for detected sessions']
+        assert len(match) == 1
+        assert round(match[0]['value'], 3) == seconds

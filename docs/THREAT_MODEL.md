@@ -42,3 +42,7 @@ A replacement listener can otherwise capture a bearer capability. The supervised
 ## Phase 6 bundled resources
 
 Release binaries, frontend, numerical model and sanitized benchmark summaries are bundled separately from user data. A modified same-user-accessible bundle or compromised build tool can change them; local checksums are not signatures. Missing backend fails startup, and missing/corrupt model leaves rules operational. Packaging does not remove the existing same-user, ACL ancestry race, event-loss or CSP limitations. Offline and clean-machine claims require separate tests.
+
+## Phase 7 audit residuals
+
+The local renderer now receives the configured disposable root path over the existing authenticated bridge so the operator can find it. That path may reveal part of the user's profile and is display metadata, never a file-operation authority; same-user compromise and path races remain out of scope. One application owner per same user-data profile was tested with normal and failed-start recovery. Packaged TLS identity mismatch and actual WSS reconnect were tested under controlled local conditions; a real lost-sequence condition was not forced. Remaining unsigned, inline-script CSP, build-tool advisory, offline and clean-machine limitations are detailed in [final security audit](FINAL_SECURITY_AUDIT.md).
