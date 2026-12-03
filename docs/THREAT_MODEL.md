@@ -34,3 +34,7 @@ Phase 3A design reviews identified unresolved active-operation risks: path repla
 
 
 Phase 3B introduces risks from loopback callers, browser origins, DNS rebinding, leaked capabilities, oversized inputs and slow WebSocket clients. Peer/Host checks, exact Origins, capability authentication, body limits, bounded client queues and send timeouts mitigate the reviewed cases; a stolen secret, same-user malware, trusted-supervisor compromise and loss upstream of telemetry remain outside claimed protection. Notification scans are capped and explicitly mark overflow.
+
+## Phase 4B local identity residuals
+
+A replacement listener can otherwise capture a bearer capability. The supervised client now pins a per-launch TLS certificate delivered through its owned child pipe; failure prevents capability transmission. Its private key is written under a verified restricted Windows ACL, but ancestry checks are path-based and a crash may leave protected key material. Same-user/admin compromise and arbitrary modification of trusted local artifacts are not excluded. Certificate pinning and artifact hashes do not prove model provenance.

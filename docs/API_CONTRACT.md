@@ -46,7 +46,7 @@ Success: `{schema_version: 1, data: ..., request_id: UUID}`. Error: `{schema_ver
 | GET `/api/v1/monitoring/status` | Monitor status and preconfigured root IDs |
 | POST `/api/v1/monitoring/start` | `{root_id: UUID}`, no paths; start only a preconfigured disposable root |
 | POST `/api/v1/monitoring/stop` | Stop monitoring and drain supported workers |
-| GET `/api/v1/events` | `limit` 1–100, `offset` 0–100000, optional UUID `root_id` and operation enum; timestamp/ID order, offset pagination may shift |
+| GET `/api/v1/events` | `limit` 1–100, `offset` 0–100000, optional UUID `root_id`, operation enum and `order` (`asc` default or `desc`); sort by observed timestamp then event ID in the selected direction; offset pagination may shift with inserts |
 | GET `/api/v1/detection/status`, `/latest`, `/features`, `/history` | Status and latest result or explicit unavailable/historical; history not persisted |
 | GET `/api/v1/incidents` | Bounded `limit`/`offset` list |
 | GET `/api/v1/incidents/{uuid}`, `/evidence`, `/report` | Stored incident, bounded referenced evidence or structured investigation report |
@@ -58,3 +58,7 @@ WebSocket message: `{schema_version: 1, stream_id: UUID, sequence: integer, type
 ## Phase 4A frontend use
 
 The Phase 4A frontend does not call these authenticated endpoints. Its disconnected transport returns unavailable resources, and narrow validation code covers inspected payload shapes without claiming all endpoints have complete generated schemas. The future supervisor and bridge must preserve capability authentication and exact WebSocket Origin, validate each received payload, and refresh state after sequence gaps. See [frontend integration plan](FRONTEND_INTEGRATION_PLAN.md).
+
+## Phase 4B transport update
+
+The supervised Electron client uses HTTPS/WSS with a per-launch certificate announced through the owned child pipe and pinned before capability transmission. The legacy launcher interface remains separate. Historical benchmark records are sourced from bounded local Phase 2B summaries and are not live telemetry; missing or mismatched records are unavailable. Recorded timing summaries do not include the original raw timing output.

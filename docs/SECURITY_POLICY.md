@@ -24,3 +24,9 @@ Phase 3A investigation is observational and process attribution remains unavaila
 
 
 Phase 3B binds the launcher to IPv4 loopback, requires a per-launch supervisor-provided capability, checks loopback peer/Host and exact allowed origins, and disables proxy headers and access logs. The supervisor must generate a cryptographically random capability and protect the inherited pipe; same-user compromise and a malicious supervisor remain outside this control. Browser preflight is unsupported. Never add arbitrary path, process control, recovery or shell APIs. Bounded WebSocket queues may lose messages; expose sequence gaps rather than claiming delivery.
+
+## Phase 4B local server identity
+
+The supervised desktop path pins an ephemeral per-launch TLS certificate received through the child pipe before sending capability credentials. A restricted identity directory is created under checked Windows local ancestry, and missing or unsafe prerequisites fail closed. Path-based ancestry checks do not establish handle-relative race resistance; same-user/admin compromise and abnormal-exit residue remain limitations. SHA-256 model and benchmark pins are integrity checks, not proof of origin.
+
+The current static export contains inline hydration scripts (six in the inspected Overview HTML). The desktop CSP therefore retains `script-src 'unsafe-inline'`; this weakens protection against injected inline script and is a documented residual rather than a claim of strict script isolation. The security reviewer accepted restricted progression with that exception, the path-based Windows ancestry checks, and same-user/admin exclusions. A build-time hash or nonce design remains future hardening and was not verified in this phase.

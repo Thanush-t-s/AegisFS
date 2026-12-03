@@ -99,11 +99,20 @@ export function parseDiagnostics(value: unknown): Diagnostics {
     websocket_messages_dropped: nullable(resources.websocket_messages_dropped, integer) };
 }
 
-/** Phase 3B has no provenance-backed benchmark provider. Reject unrecognized records. */
+/** Accept only bounded, versioned historical summaries or an unavailable response. */
 export function parseBenchmarks(value: unknown): Benchmarks {
   const o = object(value);
-  if (o.availability !== "unavailable" || !Array.isArray(o.results) || o.results.length !== 0) fail();
-  return {availability: "unavailable", results: [], reason: nullable(o.reason, string)};
+  if (o.availability === "unavailable") {
+    if (!Array.isArray(o.results) || o.results.length !== 0) fail();
+    return {availability: "unavailable", results: [], reason: nullable(o.reason, string)};
+  }
+  version(o.schema_version);
+  if (o.availability !== "historical" || !Array.isArray(o.results) || o.results.length === 0 || o.results.length > 32 || o.reason !== null) fail();
+  const results = (o.results as unknown[]).map(value => {
+    const r = object(value); const n = finite(r.value); if (n < 0) fail();
+    return {name: string(r.name), value: n, unit: string(r.unit), scope: string(r.scope), provenance: string(r.provenance)};
+  });
+  return {availability: "historical", results, reason: null};
 }
 
 export interface TelemetryFrame {
@@ -116,4 +125,18 @@ export function parseTelemetryFrame(value: unknown): TelemetryFrame {
   return {stream_id: uuid(o.stream_id), sequence: integer(o.sequence),
     type: choice(o.type, ["initial_state", "health_update", "incident_notification", "degraded"] as const),
     occurred_at: timestamp(o.occurred_at), data: o.data};
+}
+
+/** Validate the bounded fields used to display an investigation report. */
+export function parseIncidentReport(value: unknown) {
+  const o = object(value); version(o.schema_version); uuid(o.incident_id); timestamp(o.generated_at);
+  if (!Array.isArray(o.timeline) || o.timeline.length > 256) fail();
+  const timeline = (o.timeline as unknown[]).map(value => {
+    const event = object(value);
+    return {event_id: uuid(event.event_id), observed_at: timestamp(event.observed_at),
+      operation: choice(event.operation, ["create", "modify", "delete", "move"] as const),
+      relative_path: string(event.relative_path), classification: choice(event.classification, ["unknown", "file", "directory"] as const)};
+  });
+  return {incident_id: uuid(o.incident_id), timeline, evidence_completeness: string(o.evidence_completeness),
+    limitations: strings(o.limitations, 256), json: JSON.stringify(o, null, 2)};
 }

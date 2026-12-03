@@ -42,3 +42,7 @@ Phase 3A scope was expressly revised to accept the reviewed investigation subset
 ## Phase 4A implementation scope
 
 The frontend implements the six observational screens, locally bundled visual assets, a disconnected transport and static export configuration. It does not implement an Electron host, privileged supervisor, live integration, response or recovery. Progression requires the independent review and verification evidence in [progress](PROGRESS.md); Phase 4B is the proposed narrowly privileged integration boundary in [integration plan](FRONTEND_INTEGRATION_PLAN.md).
+
+## Phase 4B final acceptance status
+
+The final integration uses the existing model and recorded historical benchmarks; acceptance depends on the evidence and independent review recorded in [progress](PROGRESS.md). No installer, recovery or containment is included. Phase 5 does not begin as a consequence of implementation alone.

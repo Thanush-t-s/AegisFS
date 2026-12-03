@@ -51,6 +51,17 @@ def test_auth_host_cors_and_sensitive_routes(api):
         assert client.post(path, headers=headers(token), json={}).status_code in (404, 405)
 
 
+def test_historical_benchmarks_are_authenticated_and_bounded(api):
+    client, token, _, _ = api
+    assert client.get('/api/v1/benchmarks').status_code == 401
+    data = client.get('/api/v1/benchmarks', headers=headers(token)).json()['data']
+    assert data['schema_version'] == 1
+    assert data['availability'] in ('historical', 'unavailable')
+    assert len(data['results']) <= 32
+    assert all(record['provenance'] and record['value'] >= 0 for record in data['results'])
+    assert not any('hour' in record['unit'] for record in data['results'])
+
+
 def test_monitoring_rejects_unconfigured_root_and_paths(api):
     client, token, root_id, _ = api
     h = headers(token)
@@ -74,6 +85,35 @@ def test_read_contract_and_invalid_records(api):
     assert client.get('/api/v1/incidents/' + str(uuid4()), headers=h).status_code == 404
     assert client.get('/api/v1/events?limit=1000000', headers=h).status_code == 422
     assert client.get('/api/v1/events?offset=-1', headers=h).status_code == 422
+    assert client.get('/api/v1/events?order=descending', headers=h).status_code == 422
+
+
+def test_event_order_pages_and_filters(api, event):
+    from datetime import timedelta
+    from uuid import UUID
+    from backend.app.models import Operation
+    client, token, root_id, _ = api
+    db = client.app.state.runtime.db
+    other_root = uuid4()
+    records = []
+    for index in range(105):
+        # Two records per timestamp exercise the deterministic ID tie-breaker.
+        value = event.model_copy(update={'event_id': UUID(int=index + 1), 'root_id': root_id if index % 2 else other_root,
+            'observed_at': event.observed_at + timedelta(seconds=index // 2),
+            'operation': Operation.CREATE if index % 2 else Operation.MODIFY})
+        db.insert_event(value)
+        records.append(value)
+    h = headers(token)
+    def page(query):
+        response = client.get('/api/v1/events?' + query, headers=h)
+        assert response.status_code == 200
+        return [item['event_id'] for item in response.json()['data']['items']]
+    ascending = [str(value.event_id) for value in records]
+    assert page('limit=100') == ascending[:100]
+    assert page('limit=100&order=desc') == ascending[::-1][:100]
+    assert page('limit=100&offset=100&order=desc') == ascending[::-1][100:]
+    expected = [str(value.event_id) for value in records if value.root_id == root_id]
+    assert page(f'root_id={root_id}&operation=create&order=desc') == expected[::-1]
 
 
 def test_websocket_auth_origin_and_client_limit(api):

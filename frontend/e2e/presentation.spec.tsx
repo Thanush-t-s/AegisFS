@@ -51,6 +51,14 @@ test("synthetic degraded, loading and failed states remain distinct", () => {
   expect(failed).toContain("Failed: Synthetic transport failure");
 });
 
+test("one observed minute shows its actual count", () => {
+  const html = render("overview", fixture);
+  expect(html).toContain("60 events observed");
+  expect(html).toContain("2026-01-01T00:00");
+  expect(html).not.toContain("No observations available");
+  expect(render("overview", {...fixture, events: {state: "ready", data: {items: [], limit: 100, offset: 0}}})).toContain("No observations available");
+});
+
 test("connection loading and failure are not reported as disconnected", () => {
   for (const page of ["overview", "diagnostics"] as const) {
     const loading = render(page, { ...disconnectedSnapshot, diagnostics: { state: "loading", reason: "Connecting test" } });

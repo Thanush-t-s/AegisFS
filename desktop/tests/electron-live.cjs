@@ -1,0 +1,107 @@
+'use strict';
+// Run explicitly after `npm run build` in frontend. This is not loaded by the app.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {performance} = require('node:perf_hooks');
+const { _electron: electron, expect } = require('../../frontend/node_modules/@playwright/test');
+
+async function main() {
+  const base = fs.realpathSync(os.tmpdir());
+  const fixture = fs.mkdtempSync(path.join(base, 'aegisfs-e2e-'));
+  const watch = path.join(fixture, 'watch');
+  const profile = path.join(fixture, 'profile');
+  fs.mkdirSync(watch); fs.mkdirSync(profile);
+  let app;
+  let backendPid;
+  try {
+    app = await electron.launch({
+      executablePath: require('electron'),
+      args: [path.resolve(__dirname, 'electron-entry.cjs')],
+      env: {...process.env, AEGISFS_TEST_WATCH_ROOT:watch,
+        PYTHONPATH: path.resolve(__dirname, 'fixture-python') + path.delimiter + path.resolve(__dirname, '../..')},
+      timeout: 30000,
+    });
+    const page = await app.firstWindow();
+    await expect(page.getByRole('button', {name:'Start monitoring'})).toBeEnabled({timeout:30000});
+    backendPid = await app.evaluate(() => global.testBackendPid);
+    assert.ok(Number.isInteger(backendPid) && backendPid > 0);
+    await page.getByRole('button', {name:'Start monitoring'}).click();
+    await expect(page.getByRole('button', {name:'Stop monitoring'})).toBeEnabled({timeout:15000});
+    await page.getByRole('link', {name:'Live Activity'}).click();
+    const target = path.join(watch, 'benign-separate.txt');
+    const events = () => page.evaluate(async () => (await window.aegisFS.getEvents({limit:100, offset:0, order:'desc'})).data.items);
+    // The UI is already on the event page before either measured operation.
+    const createdAt = performance.now();
+    fs.writeFileSync(target, 'Owned test fixture\n', {flag:'wx'});
+    const row = operation => page.getByRole('row').filter({hasText:'benign-separate.txt'}).filter({hasText:operation});
+    await expect(row('create').first()).toBeVisible({timeout:20000});
+    const createVisibleMs = performance.now() - createdAt;
+    await expect.poll(async () => (await events()).some(e => e.relative_path === 'benign-separate.txt' && e.operation === 'create'), {timeout:20000}).toBe(true);
+    // Allow creation-related notifications to settle, then take a persisted ID baseline.
+    // The independent append must produce a new modification event after this point.
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const before = new Set((await events()).map(e => e.event_id));
+    const modifiedWall = Date.now();
+    const modifiedAt = performance.now();
+    fs.appendFileSync(target, 'Separate benign edit\n');
+    let modification;
+    await expect.poll(async () => {
+      modification = (await events()).find(e => e.relative_path === 'benign-separate.txt' && e.operation === 'modify' && !before.has(e.event_id) && Date.parse(e.observed_at) >= modifiedWall);
+      return Boolean(modification);
+    }, {timeout:20000}).toBe(true);
+    await expect(row('modify').filter({hasText:modification.observed_at}).first()).toBeVisible({timeout:20000});
+    const modificationVisibleMs = performance.now() - modifiedAt;
+    const screenshots = path.resolve(__dirname, '../../frontend/screenshots');
+    fs.mkdirSync(screenshots, {recursive:true});
+    const screenshotPrefix = path.basename(fixture);
+    await page.screenshot({path:path.join(screenshots, `${screenshotPrefix}-activity.png`)});
+    await page.getByRole('link', {name:'Detection Intelligence'}).click();
+    const latest = page.locator('section').filter({has:page.getByRole('heading', {name:'Latest assessment'})});
+    await expect(latest.getByText('current', {exact:true})).toBeVisible({timeout:20000});
+    await expect(latest.getByText('Assessment time').locator('..').locator('strong')).not.toHaveText('Unavailable');
+    const assessment = await page.evaluate(async () => (await window.aegisFS.getLatestAssessment()).data);
+    assert.equal(assessment.availability, 'current');
+    const ml = assessment.isolation_forest;
+    assert.ok(ml && ['inlier_observed', 'anomaly_observed'].includes(ml.state) && Number.isFinite(ml.score) && Number.isFinite(ml.threshold) && ml.model_version, 'Actual model inference unavailable');
+    const context = page.locator('section').filter({has:page.getByRole('heading', {name:'Model context'})});
+    await expect(context.getByText('Raw anomaly score').locator('..').locator('strong')).toHaveText(String(ml.score));
+    await expect(context.getByText('Configured threshold').locator('..').locator('strong')).toHaveText(String(ml.threshold));
+    await page.screenshot({path:path.join(screenshots, `${screenshotPrefix}-assessment.png`)});
+    for (const [label, slug] of [['Overview','overview'], ['Incidents','incidents'],
+      ['Benchmark Laboratory','benchmarks'], ['System Diagnostics','diagnostics']]) {
+      await page.getByRole('link', {name:label, exact:true}).click();
+      await expect(page.getByRole('heading', {name:label, exact:true})).toBeVisible();
+      if (slug === 'benchmarks') {
+        const benchmark = await page.evaluate(async () => (await window.aegisFS.getBenchmarks()).data);
+        assert.equal(benchmark.availability, 'historical', 'Historical benchmark record unavailable');
+        assert.ok(benchmark.results.length > 0, 'Historical benchmark record empty');
+        await expect(page.getByRole('cell', {name:'Benign sessions containing alerts'}).first()).toBeVisible({timeout:20000});
+        await expect(page.getByText('The threshold forced zero validation alerts.', {exact:false})).toBeVisible();
+        await expect(page.getByText('Six fresh benign Windows sessions', {exact:false})).toBeVisible();
+        // The chart animates on first render; capture only after it settles.
+        await page.waitForTimeout(2000);
+      }
+      await page.screenshot({path:path.join(screenshots, `${screenshotPrefix}-${slug}.png`), fullPage:slug === 'benchmarks'});
+    }
+    await page.getByRole('link', {name:'Overview', exact:true}).click();
+    await page.getByRole('button', {name:'Stop monitoring'}).click();
+    await expect(page.getByRole('button', {name:'Start monitoring'})).toBeEnabled({timeout:15000});
+    console.log(`PASS: separate create and append observed in UI and persisted event API; current assessment and model ${ml.model_version} score ${ml.score} threshold ${ml.threshold} visible; create UI ${createVisibleMs.toFixed(0)} ms, append UI ${modificationVisibleMs.toFixed(0)} ms (single observations, not a benchmark); screenshot prefix ${screenshotPrefix}`);
+  } finally {
+    if (app) {
+      const processHandle = app.process();
+      await app.close();
+      assert.ok(processHandle.exitCode !== null || processHandle.signalCode !== null, 'Electron exit unconfirmed');
+      if (backendPid) {
+        assert.throws(() => process.kill(backendPid, 0), error => error.code === 'ESRCH', 'Backend exit unconfirmed');
+      }
+    }
+    // Clean up only the mkdtemp directory directly created and still owned by this run.
+    if (fs.existsSync(fixture) && fs.realpathSync(fixture) === fixture && path.dirname(fixture) === base && path.basename(fixture).startsWith('aegisfs-e2e-')) {
+      fs.rmSync(fixture, {recursive:true});
+    }
+  }
+}
+main().catch(error => { console.error(error.message); process.exitCode = 1; });

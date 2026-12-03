@@ -33,6 +33,13 @@ describe("disconnected boundary", () => {
     expect(() => parseAssessments({...empty, assessment: {}})).toThrow(ValidationError);
     expect(parseBenchmarks({availability: "unavailable", results: [], reason: "no runtime provenance configured"}).results).toEqual([]);
     expect(() => parseBenchmarks({availability: "available", results: [{value: 99}]})).toThrow(ValidationError);
+    const record = {name: "latency", value: 0.77, unit: "seconds", scope: "synthetic", provenance: "Phase 2B record"};
+    const historical = {schema_version: 1, availability: "historical", results: [record], reason: null};
+    expect(parseBenchmarks(historical).results).toEqual([record]);
+    expect(() => parseBenchmarks({...historical, schema_version: 2})).toThrow(ValidationError);
+    expect(() => parseBenchmarks({...historical, results: [{...record, value: NaN}]})).toThrow(ValidationError);
+    expect(() => parseBenchmarks({...historical, results: Array(33).fill(record)})).toThrow(ValidationError);
+    expect(() => parseBenchmarks({...historical, results: [{...record, provenance: ""}]})).toThrow(ValidationError);
   });
   it("keeps current rule and raw anomaly observations distinct", () => {
     const result = parseAssessments({availability: "current", assessment: {assessment: {assessed_at: time, quality: "degraded", severity: "medium", limitations: ["partial"],
@@ -63,5 +70,33 @@ describe("disconnected boundary", () => {
     expect(state.gap).toBe(true);
     expect(advanceTelemetry(state, frame(7)).gap).toBe(true);
     expect(() => frame(-1)).toThrow(ValidationError);
+  });
+});
+
+import { parseMonitoringStatus, readDesktopSnapshot, type DesktopBridge } from "../../lib/transport";
+describe("desktop snapshot boundary", () => {
+  const envelope = (data: unknown) => ({schema_version: 1, request_id: id, data});
+  const monitor = {state: "stopped", registered_roots: 0, dropped_events: 0, processing_failures: 0, queue_depth: 0, degraded_reasons: []};
+  it("accepts only bounded authorized identifiers", () => {
+    expect(parseMonitoringStatus(envelope({monitoring: monitor, authorized_root_ids: [id]})).rootIds).toEqual([id]);
+    expect(() => parseMonitoringStatus(envelope({monitoring: monitor, authorized_root_ids: ["C:\\Users"]}))).toThrow(ValidationError);
+  });
+  it("preserves independent failures instead of fabricating observations", async () => {
+    let eventOptions: unknown;
+    const bridge = {
+      getMonitoringStatus: async () => envelope({monitoring: monitor, authorized_root_ids: [id]}),
+      getLatestAssessment: async () => { throw new Error("offline"); },
+      getEvents: async (options: {offset: number}) => { eventOptions = options; return envelope({items: [], limit: 100, offset: options.offset}); },
+      getIncidents: async () => envelope({items: [], limit: 100, offset: 0}),
+      getStatus: async () => envelope({invalid: true}),
+      getBenchmarks: async () => envelope({availability: "unavailable", results: [], reason: "No provider"}),
+    } as unknown as DesktopBridge;
+    const {snapshot, rootIds} = await readDesktopSnapshot(bridge, 100);
+    expect(eventOptions).toEqual({limit: 100, offset: 100, order: "desc"});
+    expect(rootIds).toEqual([id]);
+    expect(snapshot.events.state === "ready" && snapshot.events.data.offset).toBe(100);
+    expect(snapshot.assessments.state).toBe("failed");
+    expect(snapshot.diagnostics.state).toBe("failed");
+    expect(snapshot.benchmarks.state).toBe("ready");
   });
 });

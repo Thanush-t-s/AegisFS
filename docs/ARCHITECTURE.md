@@ -82,3 +82,7 @@ Model runtime may be injected by a trusted caller; the shipped launcher starts r
 ## Phase 4A frontend boundary
 
 The static-export-compatible App Router application, typed presentation resources, runtime validators and disconnected transport are documented in [frontend architecture](FRONTEND_ARCHITECTURE.md). The browser has no backend capability. A future supervised bridge is proposed separately in [frontend integration plan](FRONTEND_INTEGRATION_PLAN.md); no current CORS or authentication changes are implied.
+
+## Phase 4B supervised transport
+
+The Electron supervisor uses a per-launch public certificate announced through the owned child pipe and pins it for HTTPS and WSS before transmitting the capability. It invalidates credentials and pending requests on exit. Windows identity keys are protected by a restricted ACL under verified local ancestry; checks are path-based and same-user/admin compromise is outside scope. The original local numerical model is loaded only from the supervisor-selected directory after bounded validation and a recorded payload-digest check; the digest is not authenticity. Failure leaves rules operational.

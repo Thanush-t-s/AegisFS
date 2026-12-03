@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager, closing, suppress
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 from uuid import UUID, uuid4
 
 import psutil
@@ -18,6 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
+from backend.app.historical_benchmarks import historical_benchmarks
 from backend.app.core.detection import DetectionEngine
 from backend.app.core.detection_integration import DetectionConsumer
 from backend.app.core.incident_investigation import investigate_incident
@@ -372,7 +373,7 @@ def create_app(*, database_path: Path, roots=None, capability=None, allowed_orig
                 except Exception: raise HTTPException(503, 'Monitoring shutdown failed') from None
             return envelope(runtime.monitor_status())
 
-    def filtered_events(limit, offset, root_id, operation):
+    def filtered_events(limit, offset, root_id, operation, order):
         where, params = [], []
         if root_id is not None:
             where.append("json_extract(payload, '$.root_id') = ?")
@@ -381,7 +382,9 @@ def create_app(*, database_path: Path, roots=None, capability=None, allowed_orig
             where.append("json_extract(payload, '$.operation') = ?")
             params.append(operation.value)
         sql = 'SELECT payload FROM events' + (' WHERE ' + ' AND '.join(where) if where else '')
-        sql += ' ORDER BY observed_at, id LIMIT ? OFFSET ?'
+        # Direction is selected from a validated, fixed set, never interpolated input.
+        sql += (' ORDER BY observed_at DESC, id DESC' if order == 'desc'
+                else ' ORDER BY observed_at ASC, id ASC') + ' LIMIT ? OFFSET ?'
         params.extend((limit, offset))
         with closing(sqlite3.connect(runtime.db.path.resolve().as_uri() + '?mode=ro', uri=True, timeout=5)) as connection:
             rows = connection.execute(sql, params).fetchall()
@@ -389,8 +392,9 @@ def create_app(*, database_path: Path, roots=None, capability=None, allowed_orig
 
     @app.get('/api/v1/events', response_model=ResponseEnvelope[EventPage])
     async def events(limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0, le=100000),
-                     root_id: UUID | None = None, operation: Operation | None = None):
-        items = await asyncio.to_thread(filtered_events, limit, offset, root_id, operation)
+                     root_id: UUID | None = None, operation: Operation | None = None,
+                     order: Literal['asc', 'desc'] = 'asc'):
+        items = await asyncio.to_thread(filtered_events, limit, offset, root_id, operation, order)
         return envelope({'items': items, 'limit': limit, 'offset': offset})
 
     @app.get('/api/v1/detection/status')
@@ -449,7 +453,7 @@ def create_app(*, database_path: Path, roots=None, capability=None, allowed_orig
                          'availability': 'methodology_only'})
 
     @app.get('/api/v1/benchmarks')
-    async def benchmarks(): return envelope({'availability': 'unavailable', 'results': [], 'reason': 'no runtime provenance configured'})
+    async def benchmarks(): return envelope(historical_benchmarks())
 
     @app.websocket('/ws/telemetry')
     async def telemetry(ws: WebSocket):
