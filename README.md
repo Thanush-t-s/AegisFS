@@ -72,3 +72,8 @@ npm run dev
 ```
 
 For verification, run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and `npm run test:e2e`. Installation uses npm; locally bundled assets do not require a remote font or image service at runtime. The browser application cannot access the authenticated API until the separately scoped supervisor and bridge exist.
+
+
+## Windows internal demonstration installer
+
+Phase 8 provides an unsigned per-user installer and a controlled hackathon demo. See [installation guide](docs/INSTALLATION_GUIDE.md), [release report](docs/FINAL_RELEASE_REPORT.md), [known limitations](docs/KNOWN_LIMITATIONS.md), and [demonstration script](demo/DEMO_SCRIPT.md). Independent clean-machine and isolated offline tests and trusted signing remain outstanding; this prototype is not production antivirus.

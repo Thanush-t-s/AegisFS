@@ -69,3 +69,8 @@ The unsigned build is for internal research, and its file manifest identifies by
 ## Phase 7 decisions
 
 Use Electron's user-data-profile single-instance lock before startup. Display only the authenticated, server-provisioned temporary root paired with its existing ID; renderer path input remains unsupported. Publish median first-alert latencies computed from validated frozen synthetic records and explicitly disclose that detected subsets differ. Preserve the established Inter-based design, no security weakening, no retraining and no Phase 5 optimization claim. The six moderate minimatch advisories remain in the build-only dependency graph; a major override or npm's breaking suggested downgrade was not assumed safe.
+
+
+## Phase 8 installer decisions — 2026-12-03
+
+Use the pinned electron-builder NSIS per-user target on a separately verified copy of the accepted Phase 7 bundle. Disable shortcuts, launch after install, elevation helper and automatic app-data deletion. A narrow running-process check replaces the default process-killing behavior; a target guard refuses populated unregistered folders. Generate an explicit per-file uninstall list from the accepted manifest and remove directories only if empty. When removal fails, report the error and retain registration; prior deletions may still make the install partial. Silent unattended removal is unsupported because the child may show an error dialog and the launcher exit status does not prove completion. Reinstall can repair the tested locked-file case; general interruption recovery is not established. Record unsigned same-host evidence and preserve clean-machine, isolated offline, signed external distribution, upgrade and rollback as gates.

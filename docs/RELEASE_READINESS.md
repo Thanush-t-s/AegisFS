@@ -48,3 +48,8 @@ git diff --check
 ```
 
 The recorded full desktop audit exits nonzero for six moderate build-tool advisories; do not treat that command as a pass. `pip check` is dependency consistency, not a vulnerability scan. Full checks and exceptions are recorded in [progress](PROGRESS.md).
+
+
+## Phase 8 internal installer — 2026-12-03
+
+**PASS WITH RESTRICTED SCOPE** for same-host internal demonstration, subject to the limits in the [final release report](FINAL_RELEASE_REPORT.md). An actual unsigned NSIS installer and installed application were exercised; data retention was verified with a dedicated profile. Clean-machine and isolated offline verification, signing, external distribution, cross-version upgrade and rollback remain open. Unattended uninstall is unsupported: locked-file failure can leave a partial install, display a dialog even with `/S`, and the launcher can return zero. See [installation guide](INSTALLATION_GUIDE.md) and [known limitations](KNOWN_LIMITATIONS.md). Both independent Terra High reviewers approved restricted progression.
