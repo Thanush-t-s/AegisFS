@@ -77,3 +77,28 @@ For verification, run `npm run typecheck`, `npm run lint`, `npm test`, `npm run 
 ## Windows internal demonstration installer
 
 Phase 8 provides an unsigned per-user installer and a controlled hackathon demo. See [installation guide](docs/INSTALLATION_GUIDE.md), [release report](docs/FINAL_RELEASE_REPORT.md), [known limitations](docs/KNOWN_LIMITATIONS.md), and [demonstration script](demo/DEMO_SCRIPT.md). Independent clean-machine and isolated offline tests and trusted signing remain outstanding; this prototype is not production antivirus.
+
+## Phase 8 release and demonstration
+
+The v0.4.0 Windows x64 installer is an unsigned, per-user internal demonstration build. It is not production antivirus and is not a ransomware prevention tool. macOS is unsupported. Clean-machine and isolated offline verification are pending; automatic containment and recovery are unsupported.
+
+See [installation](docs/INSTALLATION_GUIDE.md), [release notes](docs/RELEASE_NOTES.md), [known limitations](docs/KNOWN_LIMITATIONS.md), and the complete [release report](docs/FINAL_RELEASE_REPORT.md). The [three-minute demonstration](demo/DEMO_SCRIPT.md), [checklist](demo/DEMO_CHECKLIST.md), [slide outline](demo/SLIDE_OUTLINE.md), and [judges' Q&A](demo/JUDGES_QA.md) describe the verified workflow. Release screenshots are included with the private GitHub release, labeled as historical test evidence; no screenshot is embedded here.
+
+### Architecture and stack
+
+Windows Watchdog events flow through bounded ingestion into SQLite and per-root sliding windows. Explainable deterministic rules remain the operational default; a frozen Isolation Forest is experimental. FastAPI runs as an owned local backend supervised by Electron, with a narrow preload bridge, authenticated loopback TLS and a static Next.js interface. The backend uses Python; the desktop uses Electron/Node.js and TypeScript/React.
+
+### Phase 5 controlled benchmark
+
+| Method | Constructed suspicious sessions detected | Assessed benign sessions with alerts | Median first alert among detected synthetic sessions |
+| --- | ---: | ---: | ---: |
+| Event-rate baseline | 23/36 | 14/27 | 5.333 s |
+| Multi-signal rules | 33/36 | 11/27 | 3.520 s |
+| Isolation Forest | 30/36 | 7/27 | 4.325 s |
+| Experimental hybrid | 29/36 | 4/27 | 4.391 s |
+
+These are controlled one-host research results, not real-world ransomware accuracy or production false-positive rates. The synthetic inputs include 12 benign confounders; their author knew detector inputs and canary features are confounded. Methods detected different subsets; medians cover detected sessions only. Thirty benign sessions covered 1,830.015 seconds and 1,851 events; three idle sessions had no assessments. Rules remain the operational default. See [methodology](docs/BENCHMARK_METHODOLOGY.md) and [results](docs/BENCHMARK_RESULTS.md).
+
+### Development
+
+For backend setup, tests and the desktop workflow, follow the commands in this README and [packaging guide](docs/PACKAGING_GUIDE.md). Frontend development uses Node.js and npm from `frontend/`: `npm ci`, then `npm run dev`. Verification commands are listed in the package scripts and [release readiness](docs/RELEASE_READINESS.md).
